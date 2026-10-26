@@ -875,6 +875,13 @@
       "sample_rate": 44100,
       "size_bytes": 97010
     },
+    "event/Milli_Eyrna_2026-10-19T203200.mp3": {
+      "duration_seconds": 240.03918367346938,
+      "is_layered_event": false,
+      "modified_ns": 1792454614447464600,
+      "sample_rate": 44100,
+      "size_bytes": 5777877
+    },
     "event/music-event-01-warm-temple-bell.mp3": {
       "duration_seconds": 8.04,
       "is_layered_event": true,

@@ -27,6 +27,11 @@ from PySide6.QtWidgets import (
     QCheckBox,
     QComboBox,
     QDoubleSpinBox,
+    QDialog,
+    QDialogButtonBox,
+    QHeaderView,
+    QTableWidget,
+    QTableWidgetItem,
     QFileDialog,
     QFormLayout,
     QGroupBox,
@@ -197,7 +202,7 @@ class ExportShuffleState:
         except ValueError:
             return path.as_posix()  # Legacy assets outside the project.
 
-    def open(self) -> None:
+    def open(self, *, load: bool = True) -> None:
         self.path.parent.mkdir(parents=True, exist_ok=True)
         self.lock = self.path.with_suffix(".lock").open("a+b")
         self.lock.seek(0, 2)
@@ -215,6 +220,8 @@ class ExportShuffleState:
         except OSError as exc:
             self.close()
             raise RuntimeError("Another export is preserving shuffle bags. Wait for it to finish.") from exc
+        if not load:
+            return  # Reset can recover even a malformed checkpoint.
         try:
             data = json.loads(self.path.read_text(encoding="utf-8"))
         except FileNotFoundError:
@@ -237,6 +244,55 @@ class ExportShuffleState:
                 raise ValueError("Invalid saved shuffle bag contents")
         self.data = data
         self.loaded = True
+
+    def reset(self) -> None:
+        """Clear every saved export bag under the same lock used by exports."""
+        try:
+            self.open(load=False)
+            self.path.unlink(missing_ok=True)
+            self.data = {"schema_version": 1, "bags": {}}
+            self.loaded = False
+        finally:
+            self.close()
+
+    def statistics(self, style_directory: Path, ambient_directory: Path) -> dict:
+        """Reconcile a read-only snapshot using the export's own bag rules.
+
+        Called in a worker thread. No audio decoding, selection or checkpoint
+        writes occur, and the preview/export random generators are untouched.
+        """
+        try:
+            self.open()
+            curation = AudioCuration()
+            recordings = MeditationOrchestrator._scan_recordings(style_directory)
+            catalog = DreamMotifCatalog(ambient_directory,
+                                       DREAM_MOTIF_LAYER_THRESHOLD_SECONDS)
+            ambient_paths = {
+                str(asset.path): asset.path
+                for motif in catalog.scan()
+                for asset in (*motif.ambient_assets, *motif.layered_assets)
+            }
+            pools = []
+            for category in ("vocals", "instruments"):
+                paths = {name: path for name, path in recordings.items()
+                         if MeditationOrchestrator._performance_category(name) == category}
+                pools.append((category, style_directory, paths))
+            pools.append(("ambients", ambient_directory, ambient_paths))
+            rows = []
+            for category, directory, paths in pools:
+                tiers = {name: curation.tier_for_path(path) for name, path in paths.items()
+                         if curation.tier_for_path(path) != "stash"}
+                bag = CurationShuffleBag(tiers, np.random.default_rng(0))
+                key = category + ":" + self.file_key(directory)
+                self.restore(key, bag, paths)
+                counts = [(len(bag.remaining[tier]),
+                           sum(rating == tier for rating in tiers.values()))
+                          for tier in bag.TIERS]
+                rows.append({"category": category, "counts": counts, "cycle": bag.cycle})
+            return {"rows": rows, "loaded": self.loaded,
+                    "last_export": self.data.get("last_export", "")}
+        finally:
+            self.close()
 
     def restore(self, key, bag, paths) -> None:
         record = self.data["bags"].get(key)
@@ -8591,6 +8647,92 @@ class FloatControl(QWidget):
 # GUI
 # =============================================================================
 
+class ExportShuffleStatsWorker(QThread):
+    ready = Signal(object)
+    failed = Signal(str)
+
+    def __init__(self, style_directory, ambient_directory, parent=None):
+        super().__init__(parent)
+        self.style_directory = Path(style_directory)
+        self.ambient_directory = Path(ambient_directory)
+
+    def run(self):
+        try:
+            self.ready.emit(ExportShuffleState().statistics(
+                self.style_directory, self.ambient_directory))
+        except Exception as exc:
+            self.failed.emit(str(exc))
+
+
+class ExportShuffleStatsDialog(QDialog):
+    def __init__(self, style_directory, ambient_directory, preserve_enabled, parent=None):
+        super().__init__(parent)
+        self.setWindowTitle("Export shuffle bag statistics")
+        self.resize(760, 340)
+        layout = QVBoxLayout(self)
+        description = QLabel(
+            f"Style: {Path(style_directory).name} — saved export bags\n"
+            "Each cell shows remaining / total eligible tracks. Low includes unreviewed.\n"
+            "New files and current ratings are included; stashed and missing files are excluded."
+        )
+        description.setWordWrap(True)
+        layout.addWidget(description)
+        self.table = QTableWidget(3, 6)
+        self.table.setHorizontalHeaderLabels(
+            ["Category", "High", "Medium", "Low", "Total", "Cycle"])
+        self.table.verticalHeader().hide()
+        self.table.horizontalHeader().setSectionResizeMode(QHeaderView.ResizeMode.Stretch)
+        self.table.setEditTriggers(QTableWidget.EditTrigger.NoEditTriggers)
+        layout.addWidget(self.table)
+        self.status = QLabel("Reading saved bags and scanning the current library…")
+        self.status.setWordWrap(True)
+        layout.addWidget(self.status)
+        if not preserve_enabled:
+            note = QLabel("Preserve is OFF: the next export will use fresh bags and leave these saved bags unchanged.")
+            note.setWordWrap(True)
+            layout.addWidget(note)
+        self.buttons = QDialogButtonBox(QDialogButtonBox.StandardButton.Ok)
+        self.buttons.accepted.connect(self.accept)
+        self.buttons.setEnabled(False)
+        layout.addWidget(self.buttons)
+        self.worker = ExportShuffleStatsWorker(style_directory, ambient_directory, self)
+        self.worker.ready.connect(self._show_statistics)
+        self.worker.failed.connect(self._show_error)
+        self.worker.finished.connect(lambda: self.buttons.setEnabled(True))
+        self.worker.start()
+
+    def _show_statistics(self, result):
+        exhausted = []
+        for row_index, row in enumerate(result["rows"]):
+            counts = row["counts"]
+            remaining = sum(pair[0] for pair in counts)
+            total = sum(pair[1] for pair in counts)
+            values = [row["category"].title(),
+                      *(f"{left} / {count}" for left, count in counts),
+                      f"{remaining} / {total}", str(row["cycle"])]
+            for column, value in enumerate(values):
+                self.table.setItem(row_index, column, QTableWidgetItem(value))
+            if total and not remaining:
+                exhausted.append(row["category"])
+        message = ("Saved state from the last successful preserved export."
+                   if result["loaded"] else "No saved export state: all bags are full.")
+        if result["last_export"]:
+            message += "\nLast export: " + str(result["last_export"])
+        message += "\nEach category refills only after all three priority tiers are exhausted."
+        if exhausted:
+            message += "\nExhausted (will refill on next selection): " + ", ".join(exhausted) + "."
+        self.status.setText(message)
+
+    def _show_error(self, message):
+        self.status.setText("Could not read shuffle bag statistics: " + message)
+
+    def done(self, result):
+        # Keep the worker alive through its short filesystem scan, even if
+        # Escape or the window's close control is pressed while loading.
+        if not self.worker.isRunning():
+            super().done(result)
+
+
 class MainWindow(QMainWindow):
     def __init__(
         self,
@@ -10992,6 +11134,19 @@ class MainWindow(QMainWindow):
         self.preserve_shuffle_bags_checkbox.toggled.connect(self._schedule_settings_save)
         export_layout.addWidget(self.preserve_shuffle_bags_checkbox)
 
+        shuffle_buttons = QHBoxLayout()
+        self.reset_shuffle_bags_button = QPushButton("Reset shuffle bags")
+        self.shuffle_bag_stats_button = QPushButton("Shuffle bag statistics…")
+        self.reset_shuffle_bags_button.setToolTip(
+            "Clear saved export history for all styles. The next preserved export starts with full bags.")
+        self.shuffle_bag_stats_button.setToolTip(
+            "Show remaining tracks by priority for the current style's saved export bags.")
+        self.reset_shuffle_bags_button.clicked.connect(self._reset_export_shuffle_bags)
+        self.shuffle_bag_stats_button.clicked.connect(self._show_export_shuffle_statistics)
+        shuffle_buttons.addWidget(self.reset_shuffle_bags_button)
+        shuffle_buttons.addWidget(self.shuffle_bag_stats_button)
+        export_layout.addLayout(shuffle_buttons)
+
         export_buttons = QHBoxLayout()
         self.export_button = QPushButton("Export audio…")
         self.cancel_export_button = QPushButton("Cancel export")
@@ -12562,6 +12717,8 @@ class MainWindow(QMainWindow):
 
         self.export_button.setEnabled(False)
         self.preserve_shuffle_bags_checkbox.setEnabled(False)
+        self.reset_shuffle_bags_button.setEnabled(False)
+        self.shuffle_bag_stats_button.setEnabled(False)
         self.cancel_export_button.setEnabled(True)
         self.start_button.setEnabled(False)
         self.export_progress.setValue(0)
@@ -12570,6 +12727,29 @@ class MainWindow(QMainWindow):
         )
 
         self.export_worker.start()
+
+    def _reset_export_shuffle_bags(self) -> None:
+        if self.export_worker is not None:
+            return
+        try:
+            ExportShuffleState().reset()
+        except Exception as exc:
+            QMessageBox.warning(self, "Could not reset shuffle bags", str(exc))
+            return
+        QMessageBox.information(
+            self, "Shuffle bags reset",
+            "Saved export shuffle bags have been reset for all styles.\n\n"
+            "All eligible tracks are available again, starting with High priority. "
+            "The next preserved export will save its new progress.")
+
+    def _show_export_shuffle_statistics(self) -> None:
+        if self.export_worker is not None:
+            return
+        dialog = ExportShuffleStatsDialog(
+            self.mixer.active_style_directory, self.mixer.active_ambients_directory,
+            self.preserve_shuffle_bags_checkbox.isChecked(), self)
+        dialog.exec()
+        dialog.deleteLater()
 
     def _cancel_export(self) -> None:
         if self.export_worker is not None:
@@ -12585,6 +12765,8 @@ class MainWindow(QMainWindow):
 
         self.export_button.setEnabled(True)
         self.preserve_shuffle_bags_checkbox.setEnabled(True)
+        self.reset_shuffle_bags_button.setEnabled(True)
+        self.shuffle_bag_stats_button.setEnabled(True)
         self.cancel_export_button.setEnabled(False)
         self.start_button.setEnabled(True)
 
