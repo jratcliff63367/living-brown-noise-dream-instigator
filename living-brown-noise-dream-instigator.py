@@ -7577,7 +7577,8 @@ class LivingBrownNoiseMixer:
     def request_stop_meditation(self) -> None:
         self.meditation.request_stop()
 
-    def generate(self, frame_count: int) -> np.ndarray:
+    def generate(self, frame_count: int, *, performance_gain=None,
+                 performances_finished: bool = False) -> np.ndarray:
         modes = self.mode_state.get()
         elapsed_seconds = frame_count / self.sample_rate
 
@@ -7587,9 +7588,20 @@ class LivingBrownNoiseMixer:
 
         # One shared sample-clock path for live playback and accelerated export.
         # Recording decode runs ahead on its own bounded-memory worker.
-        meditation_audio, meditation_curve, brown_ceremony_gain = (
-            self.meditation.generate(frame_count)
-        )
+        if performances_finished:
+            # Do not render or schedule any more recordings after settling.
+            meditation_audio = np.zeros((frame_count, 2), dtype=np.float32)
+            meditation_curve = np.zeros(frame_count, dtype=np.float32)
+            brown_ceremony_gain = np.ones(frame_count, dtype=np.float32)
+        else:
+            meditation_audio, meditation_curve, brown_ceremony_gain = (
+                self.meditation.generate(frame_count)
+            )
+            if performance_gain is not None:
+                meditation_audio *= performance_gain[:, None]
+                meditation_curve *= performance_gain
+                # Release ceremony ducking AND its influence on metabolism.
+                brown_ceremony_gain = 1.0 + (brown_ceremony_gain - 1.0) * performance_gain
         self.dream_motif_3d.start_blocked = bool(
             self.meditation._pending_name is not None
             and self.meditation._pending_due_sample <= self.meditation.elapsed_samples
@@ -8002,11 +8014,15 @@ class LivingBrownNoiseMixer:
         # Suppress every dream-motif path (beds, events, and manual audition)
         # throughout ceremony entrance, performance, and final disappearance.
         # Use block occupancy, not loudness or the final active state.
-        stereo += self.dream_motif_3d.generate(
-            frame_count,
-            enabled=(modes.dream_motifs_enabled and not self.meditation.blocks_motifs),
-            metabolism_activity=self.current_metabolism_activity,
-        )
+        if not performances_finished:
+            ambient_audio = self.dream_motif_3d.generate(
+                frame_count,
+                enabled=(modes.dream_motifs_enabled and not self.meditation.blocks_motifs),
+                metabolism_activity=self.current_metabolism_activity,
+            )
+            if performance_gain is not None:
+                ambient_audio *= performance_gain[:, None]
+            stereo += ambient_audio
 
         # Already spatialized at the native Steam frame cadence above.
         stereo += meditation_audio
@@ -8240,6 +8256,46 @@ def build_mixer(
 # Offline export
 # =============================================================================
 
+class ExportCooldown:
+    """Export sample-clock envelope; boundaries align to native spatial frames."""
+    def __init__(self, sample_rate, start_minutes=60, fade_minutes=60, enabled=True):
+        self.enabled = bool(enabled)
+        def boundary(minutes):
+            frames = max(0, int(round(float(minutes) * 60 * sample_rate)))
+            return ((frames + STEAM_SPATIAL_FRAME_SIZE - 1)
+                    // STEAM_SPATIAL_FRAME_SIZE * STEAM_SPATIAL_FRAME_SIZE)
+        self.start_frame = boundary(start_minutes)
+        self.end_frame = self.start_frame + max(STEAM_SPATIAL_FRAME_SIZE, boundary(fade_minutes))
+        self.snapshot_captured = False
+
+    def limit_chunk(self, position, count):
+        if self.enabled:
+            for boundary in (self.start_frame, self.end_frame):
+                if position < boundary < position + count:
+                    return boundary - position
+        return count
+
+    def gain(self, position, count):
+        if not self.enabled:
+            return None
+        t = np.clip((position + np.arange(count, dtype=np.float64) - self.start_frame)
+                    / (self.end_frame - self.start_frame), 0.0, 1.0)
+        # Smoothstep in dB: gentle onset, progressively subliminal, then exact
+        # silence. The final multiplier also removes the tiny -60 dB residue.
+        smooth = t * t * (3.0 - 2.0 * t)
+        return ((10.0 ** (-3.0 * smooth)) * (1.0 - smooth)).astype(np.float32)
+
+    def capture_if_due(self, position, checkpoint, motif, meditation):
+        if self.enabled and not self.snapshot_captured and position >= self.start_frame:
+            if checkpoint is not None:
+                # capture() copies all lists; subsequent live draws cannot
+                # mutate this frozen state. Unheard preloads are returned.
+                checkpoint.capture_engines(motif, meditation)
+            self.snapshot_captured = True
+            return True
+        return False
+
+
 class ExportWorker(QThread):
     progress_changed = Signal(int)
     export_finished = Signal(str)
@@ -8267,6 +8323,9 @@ class ExportWorker(QThread):
         dream_motif_spatial_spec: DreamMotifSpatialSpec,
         meditation_spec: MeditationSpec,
         preserve_shuffle_bags: bool = False,
+        cooldown_enabled: bool = True,
+        cooldown_start_minutes: int = 60,
+        cooldown_fade_minutes: int = 60,
     ) -> None:
         super().__init__()
         self.output_path = output_path
@@ -8286,6 +8345,9 @@ class ExportWorker(QThread):
         self.metabolism_spec = metabolism_spec
         self.dream_motif_spatial_spec = dream_motif_spatial_spec
         self.meditation_spec = meditation_spec
+        self.cooldown_enabled = bool(cooldown_enabled)
+        self.cooldown_start_minutes = cooldown_start_minutes
+        self.cooldown_fade_minutes = cooldown_fade_minutes
         self.preserve_shuffle_bags = bool(preserve_shuffle_bags)
         self._cancel_requested = threading.Event()
 
@@ -8344,6 +8406,9 @@ class ExportWorker(QThread):
             output.parent.mkdir(parents=True, exist_ok=True)
             log_output = output.with_suffix(".txt")
 
+            cooldown = ExportCooldown(self.sample_rate, self.cooldown_start_minutes,
+                                      self.cooldown_fade_minutes, self.cooldown_enabled)
+            cooldown_finished_logged = False
             frames_written = 0
             motif_engine = mixer.dream_motif_3d
             motif_engine.offline = True
@@ -8407,6 +8472,11 @@ class ExportWorker(QThread):
                     )
                     export_log.write(f"Seed: {seed_base}\n")
                     export_log.write(
+                        f"Cooldown: normal playback {self.cooldown_start_minutes} min; "
+                        f"fade duration {self.cooldown_fade_minutes} min; then living brown noise only.\n"
+                        if cooldown.enabled else "Cooldown: disabled\n"
+                    )
+                    export_log.write(
                         "Shuffle bags: " + (
                             ("restored and reconciled" if checkpoint.loaded else "fresh; will preserve")
                             if checkpoint is not None else "fresh; preservation disabled"
@@ -8437,7 +8507,22 @@ class ExportWorker(QThread):
                             else remaining_frames
                         )
 
-                        audio = mixer.generate(frame_count)
+                        frame_count = cooldown.limit_chunk(frames_written, frame_count)
+                        if cooldown.capture_if_due(frames_written, checkpoint, motif_engine, meditation_engine):
+                            export_log.write(
+                                f"{meditation_engine._format_log_time(frames_written / self.sample_rate)}  "
+                                "COOLDOWN_START             Fading all performances; "
+                                "shuffle history frozen here if preservation is enabled.\n")
+                        performances_finished = cooldown.enabled and frames_written >= cooldown.end_frame
+                        if performances_finished and not cooldown_finished_logged:
+                            cooldown_finished_logged = True
+                            export_log.write(
+                                f"{meditation_engine._format_log_time(frames_written / self.sample_rate)}  "
+                                "COOLDOWN_COMPLETE          Living brown noise only; recording scheduling stopped.\n")
+                        audio = mixer.generate(
+                            frame_count, performance_gain=cooldown.gain(frames_written, frame_count),
+                            performances_finished=performances_finished)
+
 
                         for timestamp, category, message in (
                             motif_engine.drain_event_journal()
@@ -8495,7 +8580,7 @@ class ExportWorker(QThread):
                             f"{meditation_engine._format_log_time(timestamp)}  "
                             f"{category:<26}  {message}\n"
                         )
-                    if meditation_engine.active:
+                    if meditation_engine.active and not cooldown_finished_logged:
                         export_log.write(
                             f"{meditation_engine._format_log_time(self.duration_minutes * 60.0)}  "
                             "MEDITATION_EXPORT_END       "
@@ -8510,7 +8595,8 @@ class ExportWorker(QThread):
 
             audio_complete = True
             if checkpoint is not None:
-                checkpoint.capture_engines(motif_engine, meditation_engine)
+                if not cooldown.snapshot_captured:
+                    checkpoint.capture_engines(motif_engine, meditation_engine)
                 try:
                     checkpoint.save(output)
                 except Exception as exc:
@@ -11134,6 +11220,36 @@ class MainWindow(QMainWindow):
         self.preserve_shuffle_bags_checkbox.toggled.connect(self._schedule_settings_save)
         export_layout.addWidget(self.preserve_shuffle_bags_checkbox)
 
+        self.export_cooldown_checkbox = QCheckBox("Gradually settle into brown noise only")
+        self.export_cooldown_checkbox.setChecked(bool(self.loaded_settings.get("export_cooldown_enabled", True)))
+        export_layout.addWidget(self.export_cooldown_checkbox)
+        self.export_cooldown_start_slider = QSlider(Qt.Orientation.Horizontal)
+        self.export_cooldown_fade_slider = QSlider(Qt.Orientation.Horizontal)
+        self.export_cooldown_start_label = QLabel()
+        self.export_cooldown_fade_label = QLabel()
+        for slider, label, caption, key, minimum in (
+            (self.export_cooldown_start_slider, self.export_cooldown_start_label,
+             "Begin fading after:", "export_cooldown_start_minutes", 0),
+            (self.export_cooldown_fade_slider, self.export_cooldown_fade_label,
+             "Fade duration:", "export_cooldown_fade_minutes", 1),
+        ):
+            slider.setRange(minimum, 480)
+            slider.setValue(int(self.loaded_settings.get(key, 60)))
+            slider.setPageStep(15)
+            label.setMinimumWidth(90)
+            row = QHBoxLayout()
+            row.addWidget(QLabel(caption))
+            row.addWidget(slider, 1)
+            row.addWidget(label)
+            export_layout.addLayout(row)
+            slider.valueChanged.connect(self._on_export_cooldown_changed)
+        self.export_cooldown_summary = QLabel()
+        self.export_cooldown_summary.setWordWrap(True)
+        export_layout.addWidget(self.export_cooldown_summary)
+        self.export_cooldown_checkbox.toggled.connect(self._on_export_cooldown_changed)
+        self._on_export_cooldown_changed()
+
+
         shuffle_buttons = QHBoxLayout()
         self.reset_shuffle_bags_button = QPushButton("Reset shuffle bags")
         self.shuffle_bag_stats_button = QPushButton("Shuffle bag statistics…")
@@ -12610,6 +12726,9 @@ class MainWindow(QMainWindow):
                 self.breath_expand_button.isChecked()
             ),
             "preserve_export_shuffle_bags": self.preserve_shuffle_bags_checkbox.isChecked(),
+            "export_cooldown_enabled": self.export_cooldown_checkbox.isChecked(),
+            "export_cooldown_start_minutes": self.export_cooldown_start_slider.value(),
+            "export_cooldown_fade_minutes": self.export_cooldown_fade_slider.value(),
             "export_duration_minutes": (
                 self.export_duration_slider.value()
             ),
@@ -12632,6 +12751,20 @@ class MainWindow(QMainWindow):
             return f"{hours} h"
 
         return f"{hours} h {remainder} min"
+
+    def _on_export_cooldown_changed(self, *_args) -> None:
+        start = self.export_cooldown_start_slider.value()
+        duration = self.export_cooldown_fade_slider.value()
+        enabled = self.export_cooldown_checkbox.isChecked()
+        self.export_cooldown_start_label.setText(self._format_duration(start))
+        self.export_cooldown_fade_label.setText(self._format_duration(duration))
+        self.export_cooldown_start_slider.setEnabled(enabled)
+        self.export_cooldown_fade_slider.setEnabled(enabled)
+        self.export_cooldown_summary.setText(
+            f"Brown noise only after {self._format_duration(start + duration)}. "
+            "Vocals, instruments and ambients fade together; cooldown selections remain available for future exports."
+            if enabled else "Cooldown off: normal performances throughout the export.")
+        self._schedule_settings_save()
 
     def _on_export_duration_changed(self, minutes: int) -> None:
         self.export_duration_label.setText(
@@ -12683,6 +12816,9 @@ class MainWindow(QMainWindow):
             output_path=output_path,
             duration_minutes=self.export_duration_slider.value(),
             preserve_shuffle_bags=self.preserve_shuffle_bags_checkbox.isChecked(),
+            cooldown_enabled=self.export_cooldown_checkbox.isChecked(),
+            cooldown_start_minutes=self.export_cooldown_start_slider.value(),
+            cooldown_fade_minutes=self.export_cooldown_fade_slider.value(),
             sample_rate=44_100,
             modes=modes,
             noise_spec=noise_spec,
@@ -12716,6 +12852,9 @@ class MainWindow(QMainWindow):
         )
 
         self.export_button.setEnabled(False)
+        self.export_cooldown_checkbox.setEnabled(False)
+        self.export_cooldown_start_slider.setEnabled(False)
+        self.export_cooldown_fade_slider.setEnabled(False)
         self.preserve_shuffle_bags_checkbox.setEnabled(False)
         self.reset_shuffle_bags_button.setEnabled(False)
         self.shuffle_bag_stats_button.setEnabled(False)
@@ -12764,6 +12903,8 @@ class MainWindow(QMainWindow):
         self.export_worker = None
 
         self.export_button.setEnabled(True)
+        self.export_cooldown_checkbox.setEnabled(True)
+        self._on_export_cooldown_changed()
         self.preserve_shuffle_bags_checkbox.setEnabled(True)
         self.reset_shuffle_bags_button.setEnabled(True)
         self.shuffle_bag_stats_button.setEnabled(True)
