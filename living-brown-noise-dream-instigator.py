@@ -16,6 +16,8 @@ from dataclasses import asdict, dataclass, field, replace
 from pathlib import Path
 from typing import ClassVar
 
+from guided_meditation import GuidedEngine, prepare_events, create_panel as create_guided_panel
+
 import numpy as np
 import sounddevice as sd
 import av
@@ -831,6 +833,8 @@ class BreathEnvelope:
         # Metabolism may change this later, but it must exist before the first
         # call to _duration_for_stage during construction.
         self.external_tempo_multiplier = 1.0
+        self.guided_rate = None
+        self.guided_weight = 0.0
 
         spec, version = self.breath_state.get()
         self._seen_spec_version = version
@@ -871,6 +875,19 @@ class BreathEnvelope:
         self.stage_position_samples = int(
             progress * self.stage_duration_samples
         )
+
+    def set_guided_rate(self, rate, weight):
+        weight = float(np.clip(weight, 0.0, 1.0))
+        if weight == 0.0 and self.guided_weight == 0.0:
+            return
+        old_duration = max(1, self.stage_duration_samples)
+        fraction = self.stage_position_samples / old_duration
+        self.guided_rate = float(rate) if weight > 0 else None
+        self.guided_weight = weight
+        spec, _ = self.breath_state.get()
+        self.stage_duration_samples = self._duration_for_stage(self.stage, spec)
+        self.stage_position_samples = min(self.stage_duration_samples - 1,
+                                         int(fraction * self.stage_duration_samples))
 
     @staticmethod
     def _correlated_step(
@@ -979,12 +996,21 @@ class BreathEnvelope:
             raise ValueError(f"Unknown breath stage: {stage}")
 
         seconds *= self.external_tempo_multiplier
+        if self.guided_weight > 0 and self.guided_rate is not None:
+            durations = {
+                self.STAGE_INHALE: spec.inhale_mean_seconds,
+                self.STAGE_HOLD: spec.hold_mean_seconds,
+                self.STAGE_EXHALE: spec.exhale_mean_seconds,
+                self.STAGE_REST: spec.rest_mean_seconds,
+            }
+            target = durations[stage] / sum(durations.values()) * 60.0 / self.guided_rate
+            seconds += (target - seconds) * self.guided_weight
 
         # Tiny per-stage variation prevents every phase from scaling in
         # perfect lockstep while retaining the same overall cycle identity.
         seconds *= float(
             np.clip(
-                math.exp(float(self.rng.normal(0.0, 0.035))),
+                math.exp(float(self.rng.normal(0.0, 0.035 * (1.0 - self.guided_weight)))),
                 0.88,
                 1.14,
             )
@@ -2795,7 +2821,8 @@ class HeartbeatGenerator:
 
         return waveform, event_envelope
 
-    def generate(self, frame_count: int) -> np.ndarray:
+    def generate(self, frame_count: int, *, guided_weight=None,
+                 guided_rate=None) -> np.ndarray:
         elapsed_seconds = frame_count / self.sample_rate
 
         self.current_rate_bpm = self.rate_journey.advance(
@@ -2804,6 +2831,13 @@ class HeartbeatGenerator:
         self.current_prominence = self.prominence_journey.advance(
             elapsed_seconds
         )
+
+        normal_prominence = self.current_prominence
+        if guided_weight is not None and np.any(guided_weight > 0):
+            weight_mean = float(np.mean(guided_weight))
+            rate_target = float(np.sum(guided_rate * guided_weight) / max(1e-12, np.sum(guided_weight)))
+            self.current_rate_bpm += (rate_target - self.current_rate_bpm) * weight_mean
+            self.current_prominence += (0.68 - self.current_prominence) * weight_mean
 
         buffer_start = self.absolute_sample
         buffer_end = buffer_start + frame_count
@@ -2849,6 +2883,8 @@ class HeartbeatGenerator:
         # Keep the existing long-form prominence evolution, but make the new
         # instrument substantially more audible than the former noise pulse.
         prominence = self.current_prominence
+        if guided_weight is not None:
+            prominence = normal_prominence + (0.68 - normal_prominence) * guided_weight
         gain = (
             0.18 * prominence
             + 2.85 * prominence * prominence
@@ -7316,6 +7352,9 @@ class LivingBrownNoiseMixer:
         self.base_voice_a = base_voice_a
         self.base_voice_b = base_voice_b
         self.base_fluid_stereo = BaseBrownFluidStereo()
+        self.guided = GuidedEngine(sample_rate)
+        self.guided_enabled = False
+        self.guided_mix = 0.0
         self.deep_bass_state = DeepBassState(deep_bass_spec)
         self.deep_bass = DeepBassGenerator(sample_rate, self.deep_bass_state, common.seed + 30001)
         self.mode_state = mode_state
@@ -7745,6 +7784,16 @@ class LivingBrownNoiseMixer:
                  performances_finished: bool = False) -> np.ndarray:
         modes = self.mode_state.get()
         elapsed_seconds = frame_count / self.sample_rate
+        guided_audio, guided_weight, guided_heart, guided_breath, guided_heart_db, guided_breath_db = self.guided.render(frame_count)
+        # Guided mode freezes random performance scheduling after a gentle handoff.
+        # Its independent script clock is never governed by export's sleep cooldown.
+        target = 1.0 if self.guided_enabled else 0.0
+        end = self.guided_mix + float(np.clip(target - self.guided_mix,
+                                             -elapsed_seconds / 5.0, elapsed_seconds / 5.0))
+        guided_gate = np.linspace(self.guided_mix, end, frame_count, endpoint=False, dtype=np.float32)
+        self.guided_mix = end
+        guided_frozen = bool(guided_gate[0] >= 1.0)
+        guided_amount = float(np.mean(guided_weight))
 
         # A due ceremony waits for the full ambient spatial exit. This is a
         # handoff, not an overlap or a mid-clip mute.
@@ -7752,7 +7801,7 @@ class LivingBrownNoiseMixer:
 
         # One shared sample-clock path for live playback and accelerated export.
         # Recording decode runs ahead on its own bounded-memory worker.
-        if performances_finished:
+        if performances_finished or guided_frozen:
             # Do not render or schedule any more recordings after settling.
             meditation_audio = np.zeros((frame_count, 2), dtype=np.float32)
             meditation_curve = np.zeros(frame_count, dtype=np.float32)
@@ -7766,6 +7815,10 @@ class LivingBrownNoiseMixer:
                 meditation_curve *= performance_gain
                 # Release ceremony ducking AND its influence on metabolism.
                 brown_ceremony_gain = 1.0 + (brown_ceremony_gain - 1.0) * performance_gain
+        if np.any(guided_gate > 0):
+            meditation_audio *= (1.0 - guided_gate)[:, None]
+            meditation_curve *= 1.0 - guided_gate
+            brown_ceremony_gain = 1.0 + (brown_ceremony_gain - 1.0) * (1.0 - guided_gate)
         self.dream_motif_3d.start_blocked = bool(
             self.meditation._pending_name is not None
             and self.meditation._pending_due_sample <= self.meditation.elapsed_samples
@@ -7863,11 +7916,20 @@ class LivingBrownNoiseMixer:
         self.breath_mix = float(breath_curve[-1])
         self.heartbeat_mix = float(heartbeat_curve[-1])
 
+        guided_rate = (float(np.sum(guided_breath * guided_weight) / np.sum(guided_weight))
+                       if guided_amount > 0 else 0.0)
+        self.breath.set_guided_rate(guided_rate, guided_amount)
+        # Temporary enable is part of the envelope; baseline checkboxes remain intact.
+        if guided_amount > 0:
+            breath_curve = breath_curve + (1.0 - breath_curve) * guided_weight
+            heartbeat_curve = heartbeat_curve + (1.0 - heartbeat_curve) * guided_weight
         raw_breath = self.breath.generate(frame_count)
         prominence = self.breath_prominence.generate(frame_count)
         if metabolism_values is not None:
             prominence *= metabolism_values.breath_prominence
 
+        if guided_amount > 0:
+            prominence = prominence + (1.0 - prominence) * guided_weight
         active_breath = raw_breath * breath_curve
 
         self.current_breath = float(active_breath[-1])
@@ -8018,9 +8080,12 @@ class LivingBrownNoiseMixer:
 
         stereo = np.column_stack((left, right))
 
+        breath_depth = breath_spec.gain_range_db
+        if guided_amount > 0:
+            breath_depth = breath_depth + (guided_breath_db - breath_depth) * guided_weight
         breath_gain_db = (
             bounded_breath - 0.5 * breath_curve * prominence
-        ) * breath_spec.gain_range_db
+        ) * breath_depth
 
         stereo *= np.power(
             10.0,
@@ -8098,7 +8163,8 @@ class LivingBrownNoiseMixer:
         # sources and, below, the heartbeat. No gong/bowl-specific branching.
         stereo *= brown_ceremony_gain[:, np.newaxis]
 
-        heartbeat = self.heartbeat.generate(frame_count)
+        heartbeat = self.heartbeat.generate(frame_count, guided_weight=guided_weight if guided_amount > 0 else None,
+                                            guided_rate=guided_heart if guided_amount > 0 else None)
         manual_heartbeat_position_spec = (
             self.heartbeat_spatial_state.get()
         )
@@ -8132,6 +8198,13 @@ class LivingBrownNoiseMixer:
                 level_db=effective_heartbeat_level_db,
             ).validated()
 
+        if guided_amount > 0:
+            # Bypass the automatic short prominence limiter only for this exercise.
+            # Stable near position uses the existing heartbeat spatial renderer.
+            heartbeat_position_spec = replace(heartbeat_position_spec,
+                distance=heartbeat_position_spec.distance + (0.75 - heartbeat_position_spec.distance) * guided_amount)
+            heartbeat_prominence_state = "guided"
+
         self.current_heartbeat_requested_level_db = (
             requested_heartbeat_level_db
         )
@@ -8142,9 +8215,10 @@ class LivingBrownNoiseMixer:
             heartbeat_prominence_state
         )
 
-        heartbeat_level = 10.0 ** (
-            effective_heartbeat_level_db / 20.0
-        )
+        heartbeat_mix_level_db = effective_heartbeat_level_db
+        if guided_amount > 0:
+            heartbeat_mix_level_db = effective_heartbeat_level_db + (guided_heart_db - effective_heartbeat_level_db) * guided_weight
+        heartbeat_level = 10.0 ** (heartbeat_mix_level_db / 20.0)
         # The heartbeat is part of the underlying Living Brown Noise
         # physiological bed, so it must follow the same ceremony attenuation
         # as the brown-noise field. This keeps it from becoming unnaturally
@@ -8178,7 +8252,7 @@ class LivingBrownNoiseMixer:
         # Suppress every dream-motif path (beds, events, and manual audition)
         # throughout ceremony entrance, performance, and final disappearance.
         # Use block occupancy, not loudness or the final active state.
-        if not performances_finished:
+        if not performances_finished and not guided_frozen:
             ambient_audio = self.dream_motif_3d.generate(
                 frame_count,
                 enabled=(modes.dream_motifs_enabled and not self.meditation.blocks_motifs),
@@ -8186,6 +8260,7 @@ class LivingBrownNoiseMixer:
             )
             if performance_gain is not None:
                 ambient_audio *= performance_gain[:, None]
+            ambient_audio *= (1.0 - guided_gate)[:, None]
             stereo += ambient_audio
 
         # Already spatialized at the native Steam frame cadence above.
@@ -8198,6 +8273,8 @@ class LivingBrownNoiseMixer:
         bass_audio *= (brown_ceremony_gain * (1. - bass_solo) + bass_solo)[:, None]
         stereo = stereo * (1. - bass_solo[:, None]) + bass_audio
 
+        # Guided voice stays fixed in stereo: no automatic ceremony ducking or movement.
+        stereo += guided_audio
         stereo *= 10.0 ** (
             self.mixer_spec.master_gain_db / 20.0
         )
@@ -8496,6 +8573,7 @@ class ExportWorker(QThread):
         dream_motif_spatial_spec: DreamMotifSpatialSpec,
         meditation_spec: MeditationSpec,
         preserve_shuffle_bags: bool = False,
+        guided_config: dict | None = None,
         cooldown_enabled: bool = True,
         cooldown_start_minutes: int = 60,
         cooldown_fade_minutes: int = 60,
@@ -8522,7 +8600,8 @@ class ExportWorker(QThread):
         self.cooldown_enabled = bool(cooldown_enabled)
         self.cooldown_start_minutes = cooldown_start_minutes
         self.cooldown_fade_minutes = cooldown_fade_minutes
-        self.preserve_shuffle_bags = bool(preserve_shuffle_bags)
+        self.guided_config = guided_config
+        self.preserve_shuffle_bags = bool(preserve_shuffle_bags) and guided_config is None
         self._cancel_requested = threading.Event()
 
     def request_cancel(self) -> None:
@@ -8577,12 +8656,19 @@ class ExportWorker(QThread):
                 seed_base=seed_base,
             )
 
+            if self.guided_config is not None:
+                mixer.guided_enabled = True
+                mixer.guided_mix = 1.0
+                prepared = prepare_events(self.guided_config["events"],
+                                          self.guided_config["base_directory"], self.sample_rate,
+                                          self._cancel_requested)
+                mixer.guided.start(prepared)
             output = Path(self.output_path)
             output.parent.mkdir(parents=True, exist_ok=True)
             log_output = output.with_suffix(".txt")
 
             cooldown = ExportCooldown(self.sample_rate, self.cooldown_start_minutes,
-                                      self.cooldown_fade_minutes, self.cooldown_enabled)
+                                      self.cooldown_fade_minutes, self.cooldown_enabled and self.guided_config is None)
             cooldown_finished_logged = False
             frames_written = 0
             motif_engine = mixer.dream_motif_3d
@@ -8646,6 +8732,9 @@ class ExportWorker(QThread):
                         f"{mp3_bitrate // 1000} kbps\n"
                     )
                     export_log.write(f"Seed: {seed_base}\n")
+                    if self.guided_config is not None:
+                        export_log.write("Guided scenario: " + json.dumps(self.guided_config, ensure_ascii=False) + "\n")
+                        export_log.write("Guided export: starts scenario at zero; shuffle bags untouched; sleep cooldown bypassed.\n")
                     export_log.write("Deep bass: " + json.dumps(asdict(self.deep_bass_spec), sort_keys=True) + "\n")
                     export_log.write(
                         f"Cooldown: normal playback {self.cooldown_start_minutes} min; "
@@ -8714,6 +8803,9 @@ class ExportWorker(QThread):
                                 f"{meditation_engine._format_log_time(timestamp)}  "
                                 f"{category:<26}  {message}\n"
                             )
+
+                        for sample, category, message in mixer.guided.drain_log():
+                            export_log.write(f"{meditation_engine._format_log_time(sample / self.sample_rate)}  {category:<26}  {message}\n")
 
                         # PyAV's planar float format is channels x samples.
                         # The mixer already produces float32 stereo, so no
@@ -9085,6 +9177,10 @@ class MainWindow(QMainWindow):
 
         controls_box = QGroupBox("Engine layers")
         controls_layout = QVBoxLayout(controls_box)
+        self.guided_panel = create_guided_panel(
+            self, self.mixer, self._start, self._schedule_settings_save, FloatControl,
+            self.loaded_settings.get("guided_meditation", {}))
+        controls_layout.addWidget(self.guided_panel)
 
         self.base_checkbox = QCheckBox(
             "Living Brown Noise base — off mutes the existing main audio bus"
@@ -12894,6 +12990,7 @@ class MainWindow(QMainWindow):
 
         data = {
             "version": 2,
+            "guided_meditation": self.guided_panel.snapshot(),
             "modes": asdict(modes),
             # Stored explicitly so catalogue initialization cannot overwrite
             # the Dream Motifs layer state during startup.
@@ -13046,6 +13143,14 @@ class MainWindow(QMainWindow):
         if not output_path.lower().endswith(".mp3"):
             output_path += ".mp3"
 
+        try:
+            guided_config = self.guided_panel.export_config()
+        except Exception as exc:
+            QMessageBox.warning(self, "Guided sequence", str(exc))
+            return
+        if self.guided_panel.loading:
+            QMessageBox.information(self, "Guided sequence", "Wait for guided audio preparation before exporting.")
+            return
         # Free the audio device and CPU for the renderer.
         self._stop()
 
@@ -13069,6 +13174,7 @@ class MainWindow(QMainWindow):
             output_path=output_path,
             duration_minutes=self.export_duration_slider.value(),
             preserve_shuffle_bags=self.preserve_shuffle_bags_checkbox.isChecked(),
+            guided_config=guided_config,
             cooldown_enabled=self.export_cooldown_checkbox.isChecked(),
             cooldown_start_minutes=self.export_cooldown_start_slider.value(),
             cooldown_fade_minutes=self.export_cooldown_fade_slider.value(),
@@ -13229,6 +13335,8 @@ class MainWindow(QMainWindow):
     def _refresh_status(self) -> None:
         self._drain_live_conductor_journal()
         self._drain_live_meditation_journal()
+        for sample, category, message in self.mixer.guided.drain_log():
+            self._write_conductor_log(category, f"{sample / self.mixer.sample_rate:.3f}s: {message}")
 
         if self.engine.callback_error is not None:
             self.playback_label.setText(
@@ -13313,6 +13421,7 @@ class MainWindow(QMainWindow):
         self._drain_live_conductor_journal()
         self._drain_live_meditation_journal()
         self._save_settings()
+        self.guided_panel.shutdown()
         self.engine.stop()
         self.mixer.close()
         if self.export_worker is not None:

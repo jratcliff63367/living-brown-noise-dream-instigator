@@ -118,9 +118,67 @@
     "sphere_radius": 6.1000000000000005
   },
   "export_cooldown_enabled": true,
-  "export_cooldown_fade_minutes": 288,
-  "export_cooldown_start_minutes": 122,
+  "export_cooldown_fade_minutes": 182,
+  "export_cooldown_start_minutes": 62,
   "export_duration_minutes": 120,
+  "guided_meditation": {
+    "base_directory": "D:\\github\\living-brown-noise-dream-instigator\\ceremonies\\indian\\guided-meditation",
+    "document": {
+      "default_scenario": "General introduction",
+      "scenarios": [
+        {
+          "events": [
+            {
+              "mantra": "female-om-chant.mp3",
+              "mantra_volume": 1.0,
+              "pause_after_mantra_seconds": 3.0,
+              "pause_after_voice_seconds": 9.5,
+              "type": "voice",
+              "voice": "voice-intro.mp3",
+              "voice_volume": 1.0
+            }
+          ],
+          "name": "General introduction"
+        },
+        {
+          "events": [
+            {
+              "mantra": "female-om-chant.mp3",
+              "mantra_volume": 1.0,
+              "pause_after_mantra_seconds": 3.0,
+              "pause_after_voice_seconds": 8.0,
+              "type": "voice",
+              "voice": "exertion-cooldown-voice-intro.mp3",
+              "voice_volume": 1.0
+            },
+            {
+              "breath_depth_db": 12.0,
+              "breath_end_bpm": 8.0,
+              "breath_start_bpm": 24.0,
+              "curve": "ease_out",
+              "curve_strength": 3.0,
+              "duration_seconds": 240.0,
+              "fade_in_seconds": 15.0,
+              "fade_out_seconds": 30.0,
+              "heart_end_bpm": 50.0,
+              "heart_level_db": 6.0,
+              "heart_start_bpm": 110.0,
+              "type": "physiology"
+            },
+            {
+              "duration_seconds": 30.0,
+              "type": "pause"
+            }
+          ],
+          "name": "Exertion cooldown"
+        }
+      ],
+      "version": 1
+    },
+    "enabled": true,
+    "expanded": true,
+    "scenario": "Exertion cooldown"
+  },
   "heartbeat": {
     "prominence_evolution_max_seconds": 360.0,
     "prominence_evolution_min_seconds": 90.0,
