@@ -5129,6 +5129,7 @@ class BaseBrownFluidStereo:
         self,
         frame_count: int,
         sample_rate: float,
+        width=1.0,
     ) -> tuple[np.ndarray, np.ndarray, np.ndarray, np.ndarray]:
         elapsed_seconds = frame_count / float(sample_rate)
 
@@ -5169,10 +5170,10 @@ class BaseBrownFluidStereo:
         )
 
         a_left, a_right = self._equal_power_pan(
-            voice_a_position
+            voice_a_position * width
         )
         b_left, b_right = self._equal_power_pan(
-            voice_b_position
+            voice_b_position * width
         )
 
         # Normalize channel power so the perceived motion is redistribution,
@@ -5205,6 +5206,166 @@ class BaseBrownFluidStereo:
             b_right.astype(np.float32),
         )
 
+
+
+
+@dataclass(frozen=True)
+class DeepBassSpec:
+    enabled: bool = False
+    solo: bool = False
+    a_low_hz: float = 25.0
+    a_high_hz: float = 45.0
+    b_low_hz: float = 40.0
+    b_high_hz: float = 65.0
+    level_db: float = -18.0
+    presence_min: float = 10.0
+    presence_max: float = 100.0
+    transition_min: float = 30.0
+    transition_max: float = 120.0
+    drift_seconds: float = 60.0
+    drift_amount: float = 100.0
+
+    def validated(self):
+        for name, low, high in DEEP_BASS_LIMITS:
+            value = getattr(self, name)
+            if not math.isfinite(value) or not low <= value <= high:
+                raise ValueError(f"Deep bass {name} must be between {low} and {high}")
+        for prefix in ('a', 'b'):
+            if getattr(self, prefix + '_high_hz') - getattr(self, prefix + '_low_hz') < 1.0:
+                raise ValueError('Deep bass frequency bands must be at least 1 Hz wide')
+        if self.presence_min > self.presence_max or self.transition_min > self.transition_max:
+            raise ValueError('Deep bass minimum must not exceed maximum')
+        return self
+
+
+DEEP_BASS_LIMITS = (
+    ('a_low_hz', 10., 149.), ('a_high_hz', 11., 150.),
+    ('b_low_hz', 10., 149.), ('b_high_hz', 11., 150.),
+    ('level_db', -60., 0.), ('presence_min', 0., 100.),
+    ('presence_max', 0., 100.), ('transition_min', 2., 600.),
+    ('transition_max', 2., 600.), ('drift_seconds', 5., 600.),
+    ('drift_amount', 0., 100.),
+)
+
+
+class DeepBassState:
+    def __init__(self, spec):
+        self._spec = spec.validated()
+        self._lock = threading.Lock()
+
+    def get(self):
+        with self._lock:
+            return self._spec
+
+    def update(self, **changes):
+        with self._lock:
+            self._spec = replace(self._spec, **changes).validated()
+
+
+class DeepBassVoice:
+    """Brown-shaped, band-limited noise; filter edits crossfade for two seconds.
+
+    Each bank has its own filter state. A one-second input history warms new
+    banks. Rapid slider edits coalesce until the current crossfade completes.
+    RMS compensation is fixed per bank, never a live AGC or block normalizer.
+    """
+    def __init__(self, sample_rate, seed, low, high):
+        self.sr = float(sample_rate)
+        self.rng = np.random.default_rng(seed)
+        self.history = self.rng.standard_normal(int(self.sr))
+        self.bank = self._bank(low, high)
+        self.pending = None
+        self.fade_samples = 0
+        self.fade_length = int(self.sr * 2.)
+
+    def _bank(self, low, high):
+        # Leaky integration gives the brown (1/f^2 power) slope, followed by
+        # gentle, non-resonant high/low boundaries with strong subsonic removal.
+        pole = math.exp(-2. * math.pi * 1. / self.sr)
+        sos = np.vstack((np.array([[1., 0., 0., 1., -pole, 0.]]),
+                         signal.butter(4, low, 'highpass', fs=self.sr, output='sos'),
+                         signal.butter(4, high, 'lowpass', fs=self.sr, output='sos')))
+        freq = np.geomspace(.01, self.sr / 2., 4096)
+        _, response = signal.sosfreqz(sos, worN=freq, fs=self.sr)
+        integrate = getattr(np, "trapezoid", None) or np.trapz
+        power = integrate(np.abs(response) ** 2, freq) / (self.sr / 2.)
+        gain = 1. / math.sqrt(max(power, 1.e-12))
+        _, zi = signal.sosfilt(sos, self.history, zi=np.zeros((len(sos), 2)))
+        return [low, high, sos, zi, gain]
+
+    @staticmethod
+    def _filter(bank, noise):
+        out, bank[3] = signal.sosfilt(bank[2], noise, zi=bank[3])
+        return out * bank[4]
+
+    def generate(self, count, low, high):
+        if self.pending is None and (low, high) != tuple(self.bank[:2]):
+            self.pending = self._bank(low, high)
+            self.fade_samples = 0
+        noise = self.rng.standard_normal(count)
+        out = self._filter(self.bank, noise)
+        if self.pending is not None:
+            other = self._filter(self.pending, noise)
+            t = np.clip((self.fade_samples + np.arange(count)) / self.fade_length, 0., 1.)
+            weight = .5 - .5 * np.cos(math.pi * t)
+            # Correlated banks share input: linear weights avoid a gain bump.
+            out = out * (1. - weight) + other * weight
+            self.fade_samples += count
+            if self.fade_samples >= self.fade_length:
+                self.bank, self.pending = self.pending, None
+        self.history = np.concatenate((self.history, noise))[-int(self.sr):]
+        return out
+
+
+class DeepBassGenerator:
+    def __init__(self, sample_rate, state, seed):
+        self.sr, self.state = float(sample_rate), state
+        spec = state.get()
+        self.a = DeepBassVoice(self.sr, seed + 1, spec.a_low_hz, spec.a_high_hz)
+        self.b = DeepBassVoice(self.sr, seed + 2, spec.b_low_hz, spec.b_high_hz)
+        self.flow = BaseBrownFluidStereo()
+        self.flow.primary.rng = np.random.default_rng(seed + 3)
+        self.flow.eddy.rng = np.random.default_rng(seed + 4)
+        self.journey = SmoothRandomJourney(np.random.default_rng(seed + 5), 0., 0., 1.,
+                                           spec.transition_min, spec.transition_max, 1., 1.)
+        self.smoothed = dict(enabled=0., solo=0., level=10. ** (spec.level_db / 20.),
+                             minimum=spec.presence_min / 100., maximum=spec.presence_max / 100.,
+                             drift=spec.drift_seconds, width=spec.drift_amount / 100.)
+        self.current_presence = 0.
+
+    def _curve(self, name, target, count, seconds=.5):
+        start = self.smoothed[name]
+        curve = target + (start - target) * np.exp(-np.arange(1, count + 1) / (self.sr * seconds))
+        self.smoothed[name] = float(curve[-1])
+        return curve
+
+    def generate(self, count):
+        spec = self.state.get()
+        enabled = self._curve('enabled', float(spec.enabled), count)
+        solo = self._curve('solo', float(spec.enabled and spec.solo), count)
+        level = self._curve('level', 10. ** (spec.level_db / 20.), count)
+        lo = self._curve('minimum', spec.presence_min / 100., count)
+        hi = self._curve('maximum', spec.presence_max / 100., count)
+        drift = self._curve('drift', spec.drift_seconds, count, 2.)
+        width = self._curve('width', spec.drift_amount / 100., count)
+        timing_changed = (self.journey.duration_min_seconds != spec.transition_min or
+                          self.journey.duration_max_seconds != spec.transition_max)
+        self.journey.duration_min_seconds = spec.transition_min
+        self.journey.duration_max_seconds = spec.transition_max
+        if timing_changed:
+            self.journey._choose_next_target()
+        start = self.journey.current_value
+        end = self.journey.advance(count / self.sr)
+        presence = lo + (hi - lo) * np.linspace(start, end, count, endpoint=False)
+        self.current_presence = float(presence[-1])
+        # Original flow has a 30s natural timescale. Advance its clock at the
+        # selected rate; its existing small eddies follow proportionally.
+        al, ar, bl, br = self.flow.gains(count, self.sr * float(drift[-1]) / 30., width=width)
+        a = self.a.generate(count, spec.a_low_hz, spec.a_high_hz)
+        b = self.b.generate(count, spec.b_low_hz, spec.b_high_hz)
+        audio = np.column_stack((a * al + b * bl, a * ar + b * br))
+        audio *= (enabled * level * presence)[:, None]
+        return audio.astype(np.float32), solo.astype(np.float32)
 
 
 # =============================================================================
@@ -7140,6 +7301,7 @@ class LivingBrownNoiseMixer:
         breath_evolution_state: BreathEvolutionState,
         motion_state: OrganicMotionState,
         brown_motion_spec: DualBrownMotionSpec,
+        deep_bass_spec: DeepBassSpec,
         heartbeat_spatial_spec: HeartbeatSpatialSpec,
         metabolism_spec: MetabolismSpec,
         dream_motif_spatial_spec: DreamMotifSpatialSpec,
@@ -7154,6 +7316,8 @@ class LivingBrownNoiseMixer:
         self.base_voice_a = base_voice_a
         self.base_voice_b = base_voice_b
         self.base_fluid_stereo = BaseBrownFluidStereo()
+        self.deep_bass_state = DeepBassState(deep_bass_spec)
+        self.deep_bass = DeepBassGenerator(sample_rate, self.deep_bass_state, common.seed + 30001)
         self.mode_state = mode_state
         self.noise_state = noise_state
         self.noise_evolution_state = noise_evolution_state
@@ -8028,6 +8192,12 @@ class LivingBrownNoiseMixer:
         stereo += meditation_audio
 
 
+        bass_audio, bass_solo = self.deep_bass.generate(frame_count)
+        # Bass belongs to the bed and follows ceremony attenuation. Solo removes
+        # that attenuation for an honest isolated audition; other states keep running.
+        bass_audio *= (brown_ceremony_gain * (1. - bass_solo) + bass_solo)[:, None]
+        stereo = stereo * (1. - bass_solo[:, None]) + bass_audio
+
         stereo *= 10.0 ** (
             self.mixer_spec.master_gain_db / 20.0
         )
@@ -8148,6 +8318,7 @@ def build_mixer(
     breath_evolution_spec: BreathEvolutionSpec,
     motion_spec: OrganicMotionSpec,
     brown_motion_spec: DualBrownMotionSpec,
+    deep_bass_spec: DeepBassSpec,
     heartbeat_spatial_spec: HeartbeatSpatialSpec,
     metabolism_spec: MetabolismSpec,
     dream_motif_spatial_spec: DreamMotifSpatialSpec,
@@ -8227,6 +8398,7 @@ def build_mixer(
         breath_evolution_state=breath_evolution_state,
         motion_state=motion_state,
         brown_motion_spec=brown_motion_spec,
+        deep_bass_spec=deep_bass_spec,
         heartbeat_spatial_spec=heartbeat_spatial_spec,
         metabolism_spec=metabolism_spec,
         dream_motif_spatial_spec=dream_motif_spatial_spec,
@@ -8318,6 +8490,7 @@ class ExportWorker(QThread):
         breath_evolution_spec: BreathEvolutionSpec,
         motion_spec: OrganicMotionSpec,
         brown_motion_spec: DualBrownMotionSpec,
+        deep_bass_spec: DeepBassSpec,
         heartbeat_spatial_spec: HeartbeatSpatialSpec,
         metabolism_spec: MetabolismSpec,
         dream_motif_spatial_spec: DreamMotifSpatialSpec,
@@ -8341,6 +8514,7 @@ class ExportWorker(QThread):
         self.breath_evolution_spec = breath_evolution_spec
         self.motion_spec = motion_spec
         self.brown_motion_spec = brown_motion_spec
+        self.deep_bass_spec = deep_bass_spec
         self.heartbeat_spatial_spec = heartbeat_spatial_spec
         self.metabolism_spec = metabolism_spec
         self.dream_motif_spatial_spec = dream_motif_spatial_spec
@@ -8393,6 +8567,7 @@ class ExportWorker(QThread):
                 breath_evolution_spec=self.breath_evolution_spec,
                 motion_spec=self.motion_spec,
                 brown_motion_spec=self.brown_motion_spec,
+                deep_bass_spec=self.deep_bass_spec,
                 heartbeat_spatial_spec=self.heartbeat_spatial_spec,
                 metabolism_spec=self.metabolism_spec,
                 dream_motif_spatial_spec=self.dream_motif_spatial_spec,
@@ -8471,6 +8646,7 @@ class ExportWorker(QThread):
                         f"{mp3_bitrate // 1000} kbps\n"
                     )
                     export_log.write(f"Seed: {seed_base}\n")
+                    export_log.write("Deep bass: " + json.dumps(asdict(self.deep_bass_spec), sort_keys=True) + "\n")
                     export_log.write(
                         f"Cooldown: normal playback {self.cooldown_start_minutes} min; "
                         f"fade duration {self.cooldown_fade_minutes} min; then living brown noise only.\n"
@@ -10500,6 +10676,47 @@ class MainWindow(QMainWindow):
 
         controls_layout.addWidget(self.metabolism_panel)
 
+        self.deep_bass_button = QToolButton()
+        self.deep_bass_button.setText("Deep Bass")
+        self.deep_bass_button.setCheckable(True)
+        self.deep_bass_button.setToolButtonStyle(Qt.ToolButtonStyle.ToolButtonTextBesideIcon)
+        self.deep_bass_panel = QWidget()
+        bass_form = QFormLayout(self.deep_bass_panel)
+        bass_form.setContentsMargins(24, 4, 0, 8)
+        bass_spec = self.mixer.deep_bass_state.get()
+        self.deep_bass_enable = QCheckBox("Enable deep bass")
+        self.deep_bass_enable.setChecked(bass_spec.enabled)
+        self.deep_bass_solo = QCheckBox("Solo deep bass (testing)")
+        self.deep_bass_solo.setChecked(bass_spec.solo)
+        bass_form.addRow(self.deep_bass_enable)
+        bass_form.addRow(self.deep_bass_solo)
+        note = QLabel("Two brown-noise sources drift between ears. Presence varies independently. "
+                      "Frequency limits are filter boundaries. Solo temporarily mutes other layers; "
+                      "turn it off before a normal export. Level is nominal RMS at 100% presence, before master gain.")
+        note.setWordWrap(True)
+        bass_form.addRow(note)
+        labels = ["Source A lower frequency", "Source A upper frequency",
+                  "Source B lower frequency", "Source B upper frequency",
+                  "Overall level", "Minimum presence", "Maximum presence",
+                  "Presence transition minimum", "Presence transition maximum",
+                  "Stereo drift timescale", "Stereo drift amount"]
+        self.deep_bass_controls = {}
+        for (name, low, high), label in zip(DEEP_BASS_LIMITS, labels):
+            suffix = " Hz" if name.endswith('_hz') else (" dBFS" if name == 'level_db' else
+                     " s" if name.startswith('transition') or name == 'drift_seconds' else " %")
+            control = FloatControl(minimum=low, maximum=high, value=getattr(bass_spec, name),
+                                   step=1., decimals=1, suffix=suffix,
+                                   on_change=lambda value, key=name: self._update_deep_bass(**{key: value}))
+            self.deep_bass_controls[name] = control
+            bass_form.addRow(label + ":", control)
+        self.deep_bass_enable.toggled.connect(lambda value: self._update_deep_bass(enabled=value))
+        self.deep_bass_solo.toggled.connect(lambda value: self._update_deep_bass(solo=value))
+        self.deep_bass_button.toggled.connect(self._toggle_deep_bass)
+        controls_layout.addWidget(self.deep_bass_button)
+        controls_layout.addWidget(self.deep_bass_panel)
+        self.deep_bass_button.setChecked(bool(self.loaded_settings.get('deep_bass_panel_expanded', False)))
+        self._toggle_deep_bass(self.deep_bass_button.isChecked(), save=False)
+
         self.brown_motion_expand_button = QToolButton()
         self.brown_motion_expand_button.setText(
             "Dual 3D brown-source fluid motion"
@@ -10528,6 +10745,7 @@ class MainWindow(QMainWindow):
         brown_motion_form.setContentsMargins(24, 4, 0, 8)
 
         brown_motion_spec = self.mixer.brown_motion_state.get()
+        deep_bass_spec = self.mixer.deep_bass_state.get()
 
         self.brown_3d_layer_checkbox = QCheckBox(
             "Enable additive 3D position layer"
@@ -12513,6 +12731,37 @@ class MainWindow(QMainWindow):
         else:
             self.meditation_status_label.setText(orchestrator.current_status)
 
+    def _toggle_deep_bass(self, expanded, save=True):
+        self.deep_bass_panel.setVisible(expanded)
+        self.deep_bass_button.setArrowType(Qt.ArrowType.DownArrow if expanded else Qt.ArrowType.RightArrow)
+        if save and hasattr(self, 'brown_motion_expand_button'):
+            self._save_settings()
+
+    def _update_deep_bass(self, **changes):
+        spec = self.mixer.deep_bass_state.get()
+        values = asdict(spec)
+        values.update(changes)
+        # Move the paired bound when a slider crosses it; never leave invalid UI values.
+        for low, high, gap in [('a_low_hz', 'a_high_hz', 1.), ('b_low_hz', 'b_high_hz', 1.),
+                               ('presence_min', 'presence_max', 0.), ('transition_min', 'transition_max', 0.)]:
+            if values[low] + gap > values[high]:
+                if low in changes:
+                    values[high] = values[low] + gap
+                else:
+                    values[low] = values[high] - gap
+        if changes.get('solo'):
+            values['enabled'] = True
+        if changes.get('enabled') is False:
+            values['solo'] = False
+        self.mixer.deep_bass_state.update(**values)
+        for name, control in self.deep_bass_controls.items():
+            control.set_value(values[name], notify=False)
+        for checkbox, key in [(self.deep_bass_enable, 'enabled'), (self.deep_bass_solo, 'solo')]:
+            checkbox.blockSignals(True)
+            checkbox.setChecked(values[key])
+            checkbox.blockSignals(False)
+        self._save_settings()
+
     def _toggle_brown_motion_panel(
         self,
         expanded: bool,
@@ -12632,6 +12881,7 @@ class MainWindow(QMainWindow):
         breath_evolution_spec = self.breath_evolution_state.get()
         motion_spec = self.motion_state.get()
         brown_motion_spec = self.mixer.brown_motion_state.get()
+        deep_bass_spec = self.mixer.deep_bass_state.get()
         heartbeat_spatial_spec = self.mixer.heartbeat_spatial_state.get()
         metabolism_spec = self.mixer.metabolism_state.get()
         dream_motif_spatial_spec = (
@@ -12685,6 +12935,8 @@ class MainWindow(QMainWindow):
             ),
             "organic_motion": asdict(motion_spec),
             "dual_brown_motion": asdict(brown_motion_spec),
+            "deep_bass": asdict(replace(deep_bass_spec, solo=False)),
+            "deep_bass_panel_expanded": self.deep_bass_button.isChecked(),
             "heartbeat_spatial": asdict(heartbeat_spatial_spec),
             "metabolism": asdict(metabolism_spec),
             "dream_motif_spatial": asdict(
@@ -12806,6 +13058,7 @@ class MainWindow(QMainWindow):
         breath_evolution_spec = self.breath_evolution_state.get()
         motion_spec = self.motion_state.get()
         brown_motion_spec = self.mixer.brown_motion_state.get()
+        deep_bass_spec = self.mixer.deep_bass_state.get()
         heartbeat_spatial_spec = self.mixer.heartbeat_spatial_state.get()
         metabolism_spec = self.mixer.metabolism_state.get()
         dream_motif_spatial_spec = (
@@ -12830,6 +13083,7 @@ class MainWindow(QMainWindow):
             breath_evolution_spec=breath_evolution_spec,
             motion_spec=motion_spec,
             brown_motion_spec=brown_motion_spec,
+            deep_bass_spec=deep_bass_spec,
             heartbeat_spatial_spec=heartbeat_spatial_spec,
             metabolism_spec=metabolism_spec,
             dream_motif_spatial_spec=dream_motif_spatial_spec,
@@ -13244,6 +13498,14 @@ def build_application() -> tuple[QApplication, MainWindow]:
     except Exception:
         motion_spec = default_motion
 
+    try:
+        bass_data = dict(loaded.get("deep_bass", {}))
+        bass_data["solo"] = False  # Audition mode never persists across launches.
+        deep_bass_spec = DeepBassSpec(**{k: v for k, v in bass_data.items()
+                                        if k in DeepBassSpec.__dataclass_fields__}).validated()
+    except (TypeError, ValueError):
+        deep_bass_spec = DeepBassSpec()
+
     default_brown_motion = DualBrownMotionSpec()
     brown_motion_data = loaded.get("dual_brown_motion", {})
     try:
@@ -13396,6 +13658,7 @@ def build_application() -> tuple[QApplication, MainWindow]:
         breath_evolution_spec=breath_evolution_spec,
         motion_spec=motion_spec,
         brown_motion_spec=brown_motion_spec,
+        deep_bass_spec=deep_bass_spec,
         heartbeat_spatial_spec=heartbeat_spatial_spec,
         metabolism_spec=metabolism_spec,
         dream_motif_spatial_spec=dream_motif_spatial_spec,

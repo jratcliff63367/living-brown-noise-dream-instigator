@@ -32,7 +32,7 @@
   },
   "breath_evolution_panel_expanded": false,
   "breath_panel_expanded": false,
-  "brown_motion_panel_expanded": true,
+  "brown_motion_panel_expanded": false,
   "brown_noise": {
     "base_gain_db": 13.25,
     "base_highpass_hz": 11.0,
@@ -51,6 +51,22 @@
     "enabled": true,
     "rate": 0.6
   },
+  "deep_bass": {
+    "a_high_hz": 40.0,
+    "a_low_hz": 20.0,
+    "b_high_hz": 60.0,
+    "b_low_hz": 40.0,
+    "drift_amount": 100.0,
+    "drift_seconds": 60.0,
+    "enabled": true,
+    "level_db": -4.0,
+    "presence_max": 50.0,
+    "presence_min": 0.0,
+    "solo": false,
+    "transition_max": 114.0,
+    "transition_min": 30.0
+  },
+  "deep_bass_panel_expanded": true,
   "dream_motif_spatial": {
     "activity": 0.9,
     "ambient_approach_seconds": 39.0,
@@ -104,7 +120,7 @@
   "export_cooldown_enabled": true,
   "export_cooldown_fade_minutes": 288,
   "export_cooldown_start_minutes": 122,
-  "export_duration_minutes": 480,
+  "export_duration_minutes": 120,
   "heartbeat": {
     "prominence_evolution_max_seconds": 360.0,
     "prominence_evolution_min_seconds": 90.0,
@@ -116,10 +132,10 @@
     "rate_min_bpm": 30.0
   },
   "heartbeat_spatial": {
-    "distance": 3.65,
+    "distance": 3.719654409391933,
     "horizontal": -2.4555884733908866,
     "level_db": 19.5,
-    "vertical": 1.3000000000000003
+    "vertical": 1.6814907123048415
   },
   "heartbeat_spatial_panel_expanded": false,
   "meditation": {
@@ -183,7 +199,7 @@
   "metabolism_breath_expanded": false,
   "metabolism_brown_expanded": false,
   "metabolism_heartbeat_expanded": false,
-  "metabolism_panel_expanded": true,
+  "metabolism_panel_expanded": false,
   "metabolism_rhythm_expanded": true,
   "modes": {
     "base_enabled": true,
@@ -201,7 +217,7 @@
   "motif_panel_expanded": false,
   "motif_spatial_setup_group_expanded": false,
   "motion_panel_expanded": false,
-  "noise_panel_expanded": true,
+  "noise_panel_expanded": false,
   "organic_motion": {
     "damping_ratio": 1.07,
     "drive_smoothing_seconds": 0.9,
