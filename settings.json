@@ -145,23 +145,21 @@
             {
               "mantra": "female-om-chant.mp3",
               "mantra_volume": 1.0,
-              "pause_after_mantra_seconds": 3.0,
-              "pause_after_voice_seconds": 8.0,
+              "pause_after_mantra_seconds": 0.0,
+              "pause_after_voice_seconds": 14.0,
               "type": "voice",
               "voice": "exertion-cooldown-voice-intro.mp3",
-              "voice_volume": 1.0
+              "voice_volume": 1.06
             },
             {
-              "breath_depth_db": 12.0,
-              "breath_end_bpm": 8.0,
-              "breath_start_bpm": 24.0,
+              "breath_audio": "exertion-cooldown-breathing.mp3",
+              "breath_level_db": 0.0,
               "curve": "ease_out",
               "curve_strength": 3.0,
-              "duration_seconds": 240.0,
               "fade_in_seconds": 15.0,
               "fade_out_seconds": 30.0,
               "heart_end_bpm": 50.0,
-              "heart_level_db": 6.0,
+              "heart_level_db": -2.5,
               "heart_start_bpm": 110.0,
               "type": "physiology"
             },

@@ -18,12 +18,12 @@ import numpy as np
 
 
 PHYSIOLOGY = {
-    "type": "physiology", "duration_seconds": 240.0,
+    "type": "physiology",
     "fade_in_seconds": 15.0, "fade_out_seconds": 30.0,
     "heart_start_bpm": 110.0, "heart_end_bpm": 50.0,
-    "breath_start_bpm": 24.0, "breath_end_bpm": 8.0,
-    "heart_level_db": 6.0, "breath_depth_db": 12.0,
+    "heart_level_db": -12.0, "breath_level_db": -12.0,
     "curve": "ease_out", "curve_strength": 3.0,
+    "breath_audio": "exertion-cooldown-breathing.mp3",
 }
 VOICE = {
     "type": "voice", "mantra": "female-om-chant.mp3",
@@ -63,6 +63,18 @@ def validate_event(event):
         raise ValueError("Each event must be an object")
     kind = event.get("type")
     defaults = VOICE if kind == "voice" else PHYSIOLOGY if kind == "physiology" else {}
+    event = dict(event)
+    # Version-1 scripts/settings used a dB swing on the brown-noise bed.
+    # Migrate it to a separate airflow level; 12 dB swing maps to -12 dB.
+    if kind == "physiology" and "breath_depth_db" in event:
+        old_depth = number(event, "breath_depth_db", 0, 24)
+        event.setdefault("breath_level_db", old_depth - 24.0)
+        del event["breath_depth_db"]
+    # Read old settings without retaining obsolete sampler/rate/duration fields.
+    if kind == "physiology":
+        for key in ("breath_stretch_limit", "breath_active_fraction", "breath_samples",
+                    "breath_start_bpm", "breath_end_bpm", "duration_seconds"):
+            event.pop(key, None)
     e = {**defaults, **event}
     if kind == "voice":
         for key in ("mantra", "voice"):
@@ -73,18 +85,15 @@ def validate_event(event):
         for key in ("pause_after_mantra_seconds", "pause_after_voice_seconds"):
             e[key] = number(e, key, 0, 3600)
     elif kind == "physiology":
-        e["duration_seconds"] = number(e, "duration_seconds", 1, 7200)
         for key in ("fade_in_seconds", "fade_out_seconds"):
             e[key] = number(e, key, 0.1, 3600)
-        if e["fade_in_seconds"] + e["fade_out_seconds"] > e["duration_seconds"]:
-            raise ValueError("Fade-in + fade-out must fit within the total duration")
         for key in ("heart_start_bpm", "heart_end_bpm"):
             e[key] = number(e, key, 30, 180)
-        for key in ("breath_start_bpm", "breath_end_bpm"):
-            e[key] = number(e, key, 3, 40)
-        e["heart_level_db"] = number(e, "heart_level_db", -36, 24)
-        e["breath_depth_db"] = number(e, "breath_depth_db", 0, 24)
+        e["heart_level_db"] = number(e, "heart_level_db", -60, 24)
+        e["breath_level_db"] = number(e, "breath_level_db", -48, 6)
         e["curve_strength"] = number(e, "curve_strength", 0.1, 8)
+        if not isinstance(e["breath_audio"], str) or not e["breath_audio"].strip():
+            raise ValueError("breath_audio must name a recording")
         if e["curve"] not in ("linear", "ease_out"):
             raise ValueError("curve must be linear or ease_out")
     elif kind == "pause":
@@ -125,15 +134,15 @@ def ease(x):
 
 def physiology_curves(event, seconds):
     """Recover to endpoint before exit fade; exit hands control back to baseline."""
-    d = event["duration_seconds"]
+    d = event["_audio_duration_seconds"]
     fi, fo = event["fade_in_seconds"], event["fade_out_seconds"]
-    u = np.clip((seconds - fi) / max(1e-9, d - fi - fo), 0, 1)
+    u = np.clip((seconds - fi) / max(1e-9, event.get("_rate_end_seconds", d - fo) - fi), 0, 1)
     if event["curve"] == "ease_out":
         k = event["curve_strength"]
         u = -np.expm1(-k * u) / -math.expm1(-k)
     weight = ease(seconds / fi) * ease((d - seconds) / fo)
     heart = event["heart_start_bpm"] + u * (event["heart_end_bpm"] - event["heart_start_bpm"])
-    breath = event["breath_start_bpm"] + u * (event["breath_end_bpm"] - event["breath_start_bpm"])
+    breath = np.zeros_like(u)  # Reserved conductor return slot; recording sets breathing.
     return weight, heart, breath
 
 
@@ -174,7 +183,7 @@ class PreparedEvent:
     label: str = ""
 
 
-def prepare_events(events, base_directory, sample_rate, cancel=None, decoder=decode_audio):
+def prepare_events(events, base_directory, sample_rate, cancel=None, decoder=decode_audio, seed=0):
     """Call on loader/export worker, never GUI/audio callback. Reuses repeated clips."""
     result, cache = [], {}
     total_bytes = 0
@@ -196,6 +205,32 @@ def prepare_events(events, base_directory, sample_rate, cancel=None, decoder=dec
                 result.append(PreparedEvent(key, len(audio), e, audio, path.name))
                 if e[pause] > 0:
                     result.append(PreparedEvent("pause", max(1, round(e[pause] * sample_rate)), {}, label="Quiet interval"))
+        elif e["type"] == "physiology":
+            path = (Path(base_directory) / e["breath_audio"]).resolve()
+            if path not in cache:
+                if not path.is_file():
+                    raise FileNotFoundError(f"Guided breathing recording not found: {path}")
+                cache[path] = decoder(path, sample_rate, cancel)
+                total_bytes += cache[path].nbytes
+            if total_bytes > 512*1024*1024:
+                raise ValueError("Prepared guided audio exceeds 512 MB; split the sequence")
+            audio = cache[path]
+            if not len(audio):
+                raise ValueError(f"Empty breathing recording: {path}")
+            actual_duration = len(audio) / sample_rate
+            # The recording owns the total duration. Heartbeat reaches its
+            # target after 80% of the recording, then holds until the end.
+            fade_sum = e["fade_in_seconds"] + e["fade_out_seconds"]
+            if fade_sum > actual_duration * 0.8:
+                # Reserve room for the rate transition even for short recordings.
+                scale = actual_duration * 0.8 / fade_sum
+                e["fade_in_seconds"] *= scale
+                e["fade_out_seconds"] *= scale
+            e["_rate_end_seconds"] = min(actual_duration * 0.8,
+                                         actual_duration - e["fade_out_seconds"])
+            e["_audio_duration_seconds"] = actual_duration
+            result.append(PreparedEvent("physiology", len(audio), e,
+                                        audio, f"Recorded breathing — {path.name}"))
         else:
             result.append(PreparedEvent(e["type"], max(1, round(e["duration_seconds"] * sample_rate)), e, label=e["type"]))
     return tuple(result)
@@ -205,6 +240,8 @@ class GuidedEngine:
     """GUI publishes commands; only the audio/export thread owns playback state."""
     def __init__(self, sample_rate):
         self.sample_rate = int(sample_rate)
+        self.heart_active = np.zeros(0, dtype=bool)
+        self.heart_resets = np.zeros(0, dtype=bool)
         self.commands = queue.SimpleQueue()
         self.journal = queue.SimpleQueue()
         self.events = ()
@@ -213,12 +250,20 @@ class GuidedEngine:
         self.status = "Ready"
         self.busy = False
         self.revision = 0
+        self.live_heart_db = None
+        self.smoothed_heart_db = None
 
     def start(self, events):
         self.commands.put(("start", events))
 
     def stop(self, seconds=5.0):
         self.commands.put(("stop", max(0.1, float(seconds))))
+
+    def set_heartbeat_volume(self, db):
+        db = float(db)
+        if not math.isfinite(db) or not -60 <= db <= 24:
+            raise ValueError("Heartbeat volume must be between -60 and 24 dB")
+        self.commands.put(("heart_volume", db))
 
     def drain_log(self):
         rows = []
@@ -240,9 +285,15 @@ class GuidedEngine:
                     continue
                 self.events, self.index, self.offset, self.elapsed = value, 0, 0, 0
                 self.stopping = None
+                self.live_heart_db = None
+                self.smoothed_heart_db = None
                 self.busy = bool(value)
                 self.revision += 1
-            elif self.busy and self.stopping is None:
+            elif kind == "heart_volume":
+                if self.busy:
+                    self.live_heart_db = value
+                    self.journal.put((self.clock, "GUIDED_HEART_VOLUME", f"{value:.1f} dB"))
+            elif kind == "stop" and self.busy and self.stopping is None:
                 self.stopping = [0, max(1, round(value * self.sample_rate))]
         out = np.zeros((count, 2), dtype=np.float32)
         weight = np.zeros(count, dtype=np.float32)
@@ -250,6 +301,8 @@ class GuidedEngine:
         breath = np.zeros(count, dtype=np.float32)
         heart_db = np.zeros(count, dtype=np.float32)
         breath_db = np.zeros(count, dtype=np.float32)
+        self.heart_active = np.zeros(count, dtype=bool)
+        self.heart_resets = np.zeros(count, dtype=bool)
         written = 0
         while written < count and self.busy:
             e = self.events[self.index]
@@ -272,13 +325,26 @@ class GuidedEngine:
             elif e.kind == "physiology":
                 w, h, b = physiology_curves(e.spec, positions / self.sample_rate)
                 weight[sl], heart[sl], breath[sl] = w, h, b
-                heart_db[sl], breath_db[sl] = e.spec["heart_level_db"], e.spec["breath_depth_db"]
+                target_db = (e.spec["heart_level_db"] if self.live_heart_db is None
+                             else self.live_heart_db)
+                if self.offset == 0 or self.smoothed_heart_db is None:
+                    self.smoothed_heart_db = target_db
+                # 50 ms time constant; sample-clock smoothing is block-size independent.
+                ramp = target_db + (self.smoothed_heart_db-target_db) * np.exp(
+                    -np.arange(1, n+1) / (0.05*self.sample_rate))
+                heart_db[sl] = ramp
+                self.smoothed_heart_db = float(ramp[-1])
+                breath_db[sl] = e.spec["breath_level_db"]
+                self.heart_active[sl] = True
+                if self.offset == 0: self.heart_resets[written] = True
+                airflow = e.audio[self.offset:self.offset+n]
+                out[sl] += airflow * (w * 10.0 ** (e.spec["breath_level_db"] / 20.0))[:, None]
             self.offset += n
             self.elapsed += n
             written += n
             self.status = f"{e.label} — {self.offset/self.sample_rate:.1f} / {e.frames/self.sample_rate:.1f}s"
             if e.kind == "physiology":
-                self.status += f" | target heart {heart[written-1]:.1f} BPM; breath {breath[written-1]:.1f}/min"
+                self.status += f" | heart {heart[written-1]:.1f} BPM; heartbeat volume {heart_db[written-1]:.1f} dB; breathing: original recording"
             if self.offset == e.frames:
                 self.index += 1
                 self.offset = 0
@@ -402,25 +468,29 @@ def create_panel(parent, mixer, start_audio, save_settings, float_control, saved
             body.addWidget(self.voice_box)
             self.phys_box = QGroupBox("Heartbeat and breath transition")
             pf = QFormLayout(self.phys_box)
+            self.breath_folder = QLineEdit(PHYSIOLOGY["breath_audio"])
+            self.breath_folder.editingFinished.connect(save_settings)
+            folder_button = QPushButton("Browse…")
+            folder_button.clicked.connect(self.browse_breaths)
+            folder_row = QHBoxLayout(); folder_row.addWidget(self.breath_folder); folder_row.addWidget(folder_button)
+            pf.addRow("Breathing recording", folder_row)
             self.phys_controls = {}
             for key, title, lo, hi, step, suffix in (
-                ("duration_seconds", "Total time (includes both fades)", 1, 1800, 1, " s"),
+                ("heart_level_db", "Guided heartbeat volume (LIVE)", -60, 24, .5, " dB"),
+                ("breath_level_db", "Breathing recording volume", -48, 6, .5, " dB"),
                 ("fade_in_seconds", "Fade into override", .1, 300, .1, " s"),
                 ("fade_out_seconds", "Fade back to normal", .1, 300, .1, " s"),
                 ("heart_start_bpm", "Starting heart rate", 30, 180, 1, " BPM"),
                 ("heart_end_bpm", "Ending heart rate", 30, 180, 1, " BPM"),
-                ("breath_start_bpm", "Starting respiration", 3, 40, .1, " /min"),
-                ("breath_end_bpm", "Ending respiration", 3, 40, .1, " /min"),
-                ("heart_level_db", "Maximum heartbeat level", -36, 24, .5, " dB"),
-                ("breath_depth_db", "Maximum breath strength", 0, 24, .5, " dB swing"),
                 ("curve_strength", "Ease-out strength", .1, 8, .1, "")):
-                c = float_control(minimum=lo, maximum=hi, value=PHYSIOLOGY[key], step=step, decimals=1,
-                                  suffix=suffix, on_change=lambda value: save_settings())
+                c = float_control(minimum=lo, maximum=hi, value=PHYSIOLOGY[key], step=step,
+                                  decimals=1,
+                                  suffix=suffix, on_change=lambda value, k=key: self.physiology_changed(k, value))
                 pf.addRow(title, c); self.phys_controls[key] = c
             self.curve = QComboBox(); self.curve.addItems(["ease_out", "linear"])
             self.curve.currentIndexChanged.connect(lambda _: save_settings())
             pf.addRow("Rate transition curve", self.curve)
-            detail = QLabel("Breathing uses the existing brown-noise modulation, so its level is a dB swing rather than a separate recording volume. Heartbeat stays at a near, stable position during the exercise. Rates are targets with the existing gentle biological variation.")
+            detail = QLabel("The complete breathing recording plays once at original speed. Its length sets the segment duration. Heartbeat reaches its target at 80% of the recording (or before the exit fade if earlier), then holds through the remaining audio. Both layers fade in and out together. Heartbeat volume updates live while playing; other settings apply on the next run. Background brown-noise breathing stays unchanged.")
             detail.setWordWrap(True); pf.addRow(detail)
             body.addWidget(self.phys_box)
             self.pause = float_control(minimum=.01, maximum=3600, value=30, step=.01,
@@ -456,13 +526,18 @@ def create_panel(parent, mixer, start_audio, save_settings, float_control, saved
                 self.stop()
             save_settings()
 
+        def physiology_changed(self, key, value):
+            if key == "heart_level_db":
+                mixer.guided.set_heartbeat_volume(value)
+            save_settings()
+
         def read_controls(self, kind):
             if kind == "voice":
                 return {"type": kind, **{k: c.text().strip() for k, c in self.files.items()},
                         **{k: c.spin.value() for k, c in self.voice_controls.items()}}
             if kind == "physiology":
                 return {"type": kind, **{k: c.spin.value() for k, c in self.phys_controls.items()},
-                        "curve": self.curve.currentText()}
+                        "curve": self.curve.currentText(), "breath_audio": self.breath_folder.text().strip()}
             return {"type": "pause", "duration_seconds": self.pause.spin.value()}
 
         def commit(self):
@@ -488,6 +563,7 @@ def create_panel(parent, mixer, start_audio, save_settings, float_control, saved
                 for k, c in self.files.items(): c.setText(e[k])
                 for k, c in self.voice_controls.items(): c.set_value(e[k], notify=False)
             elif kind == "physiology":
+                self.breath_folder.setText(e["breath_audio"])
                 for k, c in self.phys_controls.items():
                     # JSON can use the full validated range, beyond the initial slider span.
                     if e[k] > c.maximum:
@@ -518,6 +594,13 @@ def create_panel(parent, mixer, start_audio, save_settings, float_control, saved
                 try: path = str(Path(path).relative_to(self.base))
                 except ValueError: pass
                 self.files[key].setText(path); save_settings()
+
+        def browse_breaths(self):
+            path, _ = QFileDialog.getOpenFileName(self, "Choose breathing recording", str(self.base / self.breath_folder.text()), "Audio (*.mp3 *.wav *.flac);;All files (*)")
+            if path:
+                try: path = str(Path(path).relative_to(self.base))
+                except ValueError: pass
+                self.breath_folder.setText(path); save_settings()
 
         def snapshot(self):
             self.commit()
@@ -556,8 +639,9 @@ def create_panel(parent, mixer, start_audio, save_settings, float_control, saved
                 import os
                 for s in d["scenarios"]:
                     for e in s["events"]:
-                        if e["type"] == "voice":
-                            for k in ("mantra", "voice"):
+                        if e["type"] in ("voice", "physiology"):
+                            keys = ("mantra", "voice") if e["type"] == "voice" else ("breath_audio",)
+                            for k in keys:
                                 absolute = (self.base / e[k]).resolve()
                                 try: e[k] = Path(os.path.relpath(absolute, target.parent)).as_posix()
                                 except ValueError: e[k] = str(absolute)

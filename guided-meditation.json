@@ -30,17 +30,15 @@
         },
         {
           "type": "physiology",
-          "duration_seconds": 240.0,
           "fade_in_seconds": 15.0,
           "fade_out_seconds": 30.0,
           "heart_start_bpm": 110.0,
           "heart_end_bpm": 50.0,
-          "breath_start_bpm": 24.0,
-          "breath_end_bpm": 8.0,
-          "heart_level_db": 6.0,
-          "breath_depth_db": 12.0,
+          "heart_level_db": -12.0,
+          "breath_level_db": -12.0,
           "curve": "ease_out",
-          "curve_strength": 3.0
+          "curve_strength": 3.0,
+          "breath_audio": "exertion-cooldown-breathing.mp3"
         },
         {
           "type": "pause",

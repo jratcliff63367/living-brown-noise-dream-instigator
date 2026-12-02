@@ -833,8 +833,6 @@ class BreathEnvelope:
         # Metabolism may change this later, but it must exist before the first
         # call to _duration_for_stage during construction.
         self.external_tempo_multiplier = 1.0
-        self.guided_rate = None
-        self.guided_weight = 0.0
 
         spec, version = self.breath_state.get()
         self._seen_spec_version = version
@@ -875,19 +873,6 @@ class BreathEnvelope:
         self.stage_position_samples = int(
             progress * self.stage_duration_samples
         )
-
-    def set_guided_rate(self, rate, weight):
-        weight = float(np.clip(weight, 0.0, 1.0))
-        if weight == 0.0 and self.guided_weight == 0.0:
-            return
-        old_duration = max(1, self.stage_duration_samples)
-        fraction = self.stage_position_samples / old_duration
-        self.guided_rate = float(rate) if weight > 0 else None
-        self.guided_weight = weight
-        spec, _ = self.breath_state.get()
-        self.stage_duration_samples = self._duration_for_stage(self.stage, spec)
-        self.stage_position_samples = min(self.stage_duration_samples - 1,
-                                         int(fraction * self.stage_duration_samples))
 
     @staticmethod
     def _correlated_step(
@@ -996,21 +981,12 @@ class BreathEnvelope:
             raise ValueError(f"Unknown breath stage: {stage}")
 
         seconds *= self.external_tempo_multiplier
-        if self.guided_weight > 0 and self.guided_rate is not None:
-            durations = {
-                self.STAGE_INHALE: spec.inhale_mean_seconds,
-                self.STAGE_HOLD: spec.hold_mean_seconds,
-                self.STAGE_EXHALE: spec.exhale_mean_seconds,
-                self.STAGE_REST: spec.rest_mean_seconds,
-            }
-            target = durations[stage] / sum(durations.values()) * 60.0 / self.guided_rate
-            seconds += (target - seconds) * self.guided_weight
 
         # Tiny per-stage variation prevents every phase from scaling in
         # perfect lockstep while retaining the same overall cycle identity.
         seconds *= float(
             np.clip(
-                math.exp(float(self.rng.normal(0.0, 0.035 * (1.0 - self.guided_weight)))),
+                math.exp(float(self.rng.normal(0.0, 0.035))),
                 0.88,
                 1.14,
             )
@@ -2821,8 +2797,57 @@ class HeartbeatGenerator:
 
         return waveform, event_envelope
 
-    def generate(self, frame_count: int, *, guided_weight=None,
-                 guided_rate=None) -> np.ndarray:
+    def generate_guided(self, frame_count, rates, active, resets):
+        """Dedicated guided instrument, fixed prominence; envelope applied once
+        by the mixer. Schedule the first beat at event start and integrate rate
+        sample-by-sample, independent of the autonomous background heartbeat.
+        """
+        if not hasattr(self, "_guided_phase"):
+            self._guided_phase = 0.0
+            self._guided_last_cycle = -1
+        buffer_start = self.absolute_sample
+        # Split only at scripted starts or active/inactive transitions.
+        transitions = np.flatnonzero(active[1:] != active[:-1]) + 1
+        boundaries = np.unique(np.concatenate(([0], transitions, np.flatnonzero(resets), [frame_count])))
+        for a, b in zip(boundaries[:-1], boundaries[1:]):
+            if resets[a]:
+                for beat in self.active_beats:
+                    beat["guided_end"] = min(beat.get("guided_end", float("inf")), buffer_start + int(a))
+                self._guided_phase = 0.0
+                self._guided_last_cycle = -1
+            if not active[a]: continue
+            increments = np.clip(rates[a:b], 30., 180.) / (60. * self.sample_rate)
+            phases = self._guided_phase + np.concatenate(([0.], np.cumsum(increments[:-1])))
+            cycles = np.floor(phases).astype(np.int64)
+            starts = np.flatnonzero(cycles > np.concatenate(([self._guided_last_cycle], cycles[:-1])))
+            for position in starts:
+                self.active_beats.append(self._new_beat(buffer_start + int(a+position)))
+            self._guided_phase += float(np.sum(increments))
+            self._guided_last_cycle = int(cycles[-1])
+            self.current_rate_bpm = float(rates[b-1])
+            self.current_interval_seconds = 60. / self.current_rate_bpm
+        absolute = np.arange(buffer_start, buffer_start+frame_count, dtype=np.int64)
+        output = np.zeros(frame_count, dtype=np.float64)
+        envelope = np.zeros(frame_count, dtype=np.float64)
+        retained = []
+        for beat in self.active_beats:
+            rendered, beat_envelope = self._render_beat(beat, absolute)
+            if "guided_end" in beat:
+                mask = absolute < beat["guided_end"]
+                rendered *= mask; beat_envelope *= mask
+            output += rendered
+            envelope = np.maximum(envelope, beat_envelope)
+            if (int(beat["sample"]) + int(.96*self.sample_rate) >= buffer_start+frame_count
+                    and beat.get("guided_end", float("inf")) > buffer_start+frame_count):
+                retained.append(beat)
+        self.active_beats = retained
+        self.absolute_sample += frame_count
+        self.current_envelope = float(envelope[-1])
+        self.current_prominence = .68
+        output *= .18*.68 + 2.85*.68*.68
+        return (.88*np.tanh(output*1.35)).astype(np.float32)
+
+    def generate(self, frame_count: int) -> np.ndarray:
         elapsed_seconds = frame_count / self.sample_rate
 
         self.current_rate_bpm = self.rate_journey.advance(
@@ -2831,13 +2856,6 @@ class HeartbeatGenerator:
         self.current_prominence = self.prominence_journey.advance(
             elapsed_seconds
         )
-
-        normal_prominence = self.current_prominence
-        if guided_weight is not None and np.any(guided_weight > 0):
-            weight_mean = float(np.mean(guided_weight))
-            rate_target = float(np.sum(guided_rate * guided_weight) / max(1e-12, np.sum(guided_weight)))
-            self.current_rate_bpm += (rate_target - self.current_rate_bpm) * weight_mean
-            self.current_prominence += (0.68 - self.current_prominence) * weight_mean
 
         buffer_start = self.absolute_sample
         buffer_end = buffer_start + frame_count
@@ -2883,8 +2901,6 @@ class HeartbeatGenerator:
         # Keep the existing long-form prominence evolution, but make the new
         # instrument substantially more audible than the former noise pulse.
         prominence = self.current_prominence
-        if guided_weight is not None:
-            prominence = normal_prominence + (0.68 - normal_prominence) * guided_weight
         gain = (
             0.18 * prominence
             + 2.85 * prominence * prominence
@@ -7371,6 +7387,9 @@ class LivingBrownNoiseMixer:
             heartbeat_state=heartbeat_state,
         )
 
+        self.guided_heartbeat = HeartbeatGenerator(
+            sample_rate=self.sample_rate, heartbeat_state=heartbeat_state,
+            seed=self.common.seed + 38001)
         self.spatial_renderer = SteamAudioRenderer(
             sample_rate=int(self.sample_rate),
             frame_size=STEAM_SPATIAL_FRAME_SIZE,
@@ -7397,6 +7416,11 @@ class LivingBrownNoiseMixer:
         self.heartbeat_spatial_rng = np.random.default_rng(881731)
         self.heartbeat_spatial = self.spatial_renderer.create_source(
             position=heartbeat_spatial_spec.position,
+            spatial_blend=STEAM_HEARTBEAT_SPATIAL_BLEND,
+            distance_attenuation_enabled=True,
+        )
+        self.guided_heartbeat_spatial = self.spatial_renderer.create_source(
+            position=Vector3(0.0, -0.25, -0.75),
             spatial_blend=STEAM_HEARTBEAT_SPATIAL_BLEND,
             distance_attenuation_enabled=True,
         )
@@ -7916,20 +7940,13 @@ class LivingBrownNoiseMixer:
         self.breath_mix = float(breath_curve[-1])
         self.heartbeat_mix = float(heartbeat_curve[-1])
 
-        guided_rate = (float(np.sum(guided_breath * guided_weight) / np.sum(guided_weight))
-                       if guided_amount > 0 else 0.0)
-        self.breath.set_guided_rate(guided_rate, guided_amount)
-        # Temporary enable is part of the envelope; baseline checkboxes remain intact.
-        if guided_amount > 0:
-            breath_curve = breath_curve + (1.0 - breath_curve) * guided_weight
-            heartbeat_curve = heartbeat_curve + (1.0 - heartbeat_curve) * guided_weight
+        # Recorded breathing is already in guided_audio. Leave background
+        # breathing and heartbeat state/settings running normally.
         raw_breath = self.breath.generate(frame_count)
         prominence = self.breath_prominence.generate(frame_count)
         if metabolism_values is not None:
             prominence *= metabolism_values.breath_prominence
 
-        if guided_amount > 0:
-            prominence = prominence + (1.0 - prominence) * guided_weight
         active_breath = raw_breath * breath_curve
 
         self.current_breath = float(active_breath[-1])
@@ -8081,8 +8098,6 @@ class LivingBrownNoiseMixer:
         stereo = np.column_stack((left, right))
 
         breath_depth = breath_spec.gain_range_db
-        if guided_amount > 0:
-            breath_depth = breath_depth + (guided_breath_db - breath_depth) * guided_weight
         breath_gain_db = (
             bounded_breath - 0.5 * breath_curve * prominence
         ) * breath_depth
@@ -8163,8 +8178,7 @@ class LivingBrownNoiseMixer:
         # sources and, below, the heartbeat. No gong/bowl-specific branching.
         stereo *= brown_ceremony_gain[:, np.newaxis]
 
-        heartbeat = self.heartbeat.generate(frame_count, guided_weight=guided_weight if guided_amount > 0 else None,
-                                            guided_rate=guided_heart if guided_amount > 0 else None)
+        heartbeat = self.heartbeat.generate(frame_count)
         manual_heartbeat_position_spec = (
             self.heartbeat_spatial_state.get()
         )
@@ -8198,13 +8212,6 @@ class LivingBrownNoiseMixer:
                 level_db=effective_heartbeat_level_db,
             ).validated()
 
-        if guided_amount > 0:
-            # Bypass the automatic short prominence limiter only for this exercise.
-            # Stable near position uses the existing heartbeat spatial renderer.
-            heartbeat_position_spec = replace(heartbeat_position_spec,
-                distance=heartbeat_position_spec.distance + (0.75 - heartbeat_position_spec.distance) * guided_amount)
-            heartbeat_prominence_state = "guided"
-
         self.current_heartbeat_requested_level_db = (
             requested_heartbeat_level_db
         )
@@ -8215,10 +8222,7 @@ class LivingBrownNoiseMixer:
             heartbeat_prominence_state
         )
 
-        heartbeat_mix_level_db = effective_heartbeat_level_db
-        if guided_amount > 0:
-            heartbeat_mix_level_db = effective_heartbeat_level_db + (guided_heart_db - effective_heartbeat_level_db) * guided_weight
-        heartbeat_level = 10.0 ** (heartbeat_mix_level_db / 20.0)
+        heartbeat_level = 10.0 ** (effective_heartbeat_level_db / 20.0)
         # The heartbeat is part of the underlying Living Brown Noise
         # physiological bed, so it must follow the same ceremony attenuation
         # as the brown-noise field. This keeps it from becoming unnaturally
@@ -8246,7 +8250,18 @@ class LivingBrownNoiseMixer:
         spatial_heartbeat = self.heartbeat_spatial.process_mono(
             active_heartbeat
         )
-        stereo += spatial_heartbeat
+        # A single shared envelope now controls the audible guided heartbeat
+        # and recorded breathing. Its fixed near position and prominence avoid
+        # the previous compounded gain/distance ramp and delayed entrance.
+        guided_heartbeat = self.guided_heartbeat.generate_guided(
+            frame_count, guided_heart, self.guided.heart_active, self.guided.heart_resets)
+        guided_heartbeat *= guided_weight * np.power(10.0, guided_heart_db / 20.0)
+        guided_heartbeat_stereo = self.guided_heartbeat_spatial.process_mono(guided_heartbeat)
+        if guided_amount > 0:
+            spatial_heartbeat *= (1.0-guided_weight)[:, None]
+            self.current_heartbeat_prominence_state = "guided"
+            self.current_heart_interval = self.guided_heartbeat.current_interval_seconds
+        stereo += spatial_heartbeat + guided_heartbeat_stereo
 
 
         # Suppress every dream-motif path (beds, events, and manual audition)
@@ -8273,7 +8288,7 @@ class LivingBrownNoiseMixer:
         bass_audio *= (brown_ceremony_gain * (1. - bass_solo) + bass_solo)[:, None]
         stereo = stereo * (1. - bass_solo[:, None]) + bass_audio
 
-        # Guided voice stays fixed in stereo: no automatic ceremony ducking or movement.
+        # Guided voice and recorded breathing retain their stereo image; no ceremony ducking.
         stereo += guided_audio
         stereo *= 10.0 ** (
             self.mixer_spec.master_gain_db / 20.0
@@ -8661,7 +8676,7 @@ class ExportWorker(QThread):
                 mixer.guided_mix = 1.0
                 prepared = prepare_events(self.guided_config["events"],
                                           self.guided_config["base_directory"], self.sample_rate,
-                                          self._cancel_requested)
+                                          self._cancel_requested, seed=seed_base)
                 mixer.guided.start(prepared)
             output = Path(self.output_path)
             output.parent.mkdir(parents=True, exist_ok=True)
