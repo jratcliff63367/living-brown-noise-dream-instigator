@@ -1,7 +1,7 @@
 {
   "body_movement": {
     "enabled": true,
-    "frequency": 0.42
+    "frequency": 0.5700000000000001
   },
   "breath": {
     "deep_breath_probability": 0.012,
@@ -10,11 +10,11 @@
     "depth_variation": 0.12,
     "exhale_mean_seconds": 0.9500000000000001,
     "gain_range_db": 11.700000000000001,
-    "hold_mean_seconds": 0.06999999999999999,
+    "hold_mean_seconds": 0.01,
     "inhale_mean_seconds": 3.85,
     "long_rest_probability": 0.008,
     "long_rest_scale": 2.2,
-    "rest_mean_seconds": 0.8,
+    "rest_mean_seconds": 1.7100000000000002,
     "shallow_breath_probability": 0.02,
     "shallow_breath_scale": 0.72,
     "spectral_depth": 1.0,
@@ -30,9 +30,9 @@
     "period_max_seconds": 160.0,
     "period_min_seconds": 5.0
   },
-  "breath_evolution_panel_expanded": false,
-  "breath_panel_expanded": false,
-  "brown_motion_panel_expanded": false,
+  "breath_evolution_panel_expanded": true,
+  "breath_panel_expanded": true,
+  "brown_motion_panel_expanded": true,
   "brown_noise": {
     "base_gain_db": 13.25,
     "base_highpass_hz": 11.0,
@@ -52,21 +52,21 @@
     "rate": 0.6
   },
   "deep_bass": {
-    "a_high_hz": 40.0,
-    "a_low_hz": 20.0,
-    "b_high_hz": 60.0,
-    "b_low_hz": 40.0,
-    "drift_amount": 100.0,
+    "a_high_hz": 50.0,
+    "a_low_hz": 30.0,
+    "b_high_hz": 61.0,
+    "b_low_hz": 50.0,
+    "drift_amount": 97.0,
     "drift_seconds": 60.0,
     "enabled": true,
-    "level_db": -4.0,
-    "presence_max": 50.0,
+    "level_db": -5.0,
+    "presence_max": 60.0,
     "presence_min": 0.0,
     "solo": false,
-    "transition_max": 114.0,
-    "transition_min": 30.0
+    "transition_max": 117.0,
+    "transition_min": 45.0
   },
-  "deep_bass_panel_expanded": true,
+  "deep_bass_panel_expanded": false,
   "dream_motif_spatial": {
     "activity": 0.9,
     "ambient_approach_seconds": 39.0,
@@ -110,17 +110,17 @@
   },
   "dream_motifs_checkbox_checked": true,
   "dual_brown_motion": {
-    "center_distance": 2.05,
+    "center_distance": 1.1500000000000001,
     "enabled": true,
-    "evolution_rate": 0.48,
-    "layer_amount": 0.77,
+    "evolution_rate": 0.6900000000000001,
+    "layer_amount": 1.31,
     "layer_enabled": true,
-    "sphere_radius": 6.1000000000000005
+    "sphere_radius": 8.15
   },
   "export_cooldown_enabled": true,
   "export_cooldown_fade_minutes": 182,
   "export_cooldown_start_minutes": 62,
-  "export_duration_minutes": 120,
+  "export_duration_minutes": 480,
   "guided_meditation": {
     "base_directory": "D:\\github\\living-brown-noise-dream-instigator\\ceremonies\\indian\\guided-meditation",
     "document": {
@@ -132,7 +132,7 @@
               "mantra": "female-om-chant.mp3",
               "mantra_volume": 1.0,
               "pause_after_mantra_seconds": 3.0,
-              "pause_after_voice_seconds": 9.5,
+              "pause_after_voice_seconds": 21.5,
               "type": "voice",
               "voice": "voice-intro.mp3",
               "voice_volume": 1.0
@@ -144,12 +144,12 @@
           "events": [
             {
               "mantra": "female-om-chant.mp3",
-              "mantra_volume": 1.0,
+              "mantra_volume": 1.24,
               "pause_after_mantra_seconds": 0.0,
-              "pause_after_voice_seconds": 14.0,
+              "pause_after_voice_seconds": 20.0,
               "type": "voice",
               "voice": "exertion-cooldown-voice-intro.mp3",
-              "voice_volume": 1.06
+              "voice_volume": 0.7
             },
             {
               "breath_audio": "exertion-cooldown-breathing.mp3",
@@ -173,9 +173,9 @@
       ],
       "version": 1
     },
-    "enabled": true,
+    "enabled": false,
     "expanded": true,
-    "scenario": "Exertion cooldown"
+    "scenario": "General introduction"
   },
   "heartbeat": {
     "prominence_evolution_max_seconds": 360.0,
@@ -188,10 +188,10 @@
     "rate_min_bpm": 30.0
   },
   "heartbeat_spatial": {
-    "distance": 3.719654409391933,
-    "horizontal": -2.4555884733908866,
+    "distance": 1.8288074990540228,
+    "horizontal": -1.2078894602453034,
     "level_db": 19.5,
-    "vertical": 1.6814907123048415
+    "vertical": 0.12820396659031053
   },
   "heartbeat_spatial_panel_expanded": false,
   "meditation": {
@@ -272,14 +272,14 @@
   "motif_manual_group_expanded": false,
   "motif_panel_expanded": false,
   "motif_spatial_setup_group_expanded": false,
-  "motion_panel_expanded": false,
+  "motion_panel_expanded": true,
   "noise_panel_expanded": false,
   "organic_motion": {
     "damping_ratio": 1.07,
-    "drive_smoothing_seconds": 0.9,
+    "drive_smoothing_seconds": 1.17,
     "drive_strength": 0.9500000000000001,
     "natural_period_seconds": 2.5,
-    "soft_limit": 1.35
+    "soft_limit": 1.29
   },
   "preserve_export_shuffle_bags": true,
   "selected_style": "indian",
