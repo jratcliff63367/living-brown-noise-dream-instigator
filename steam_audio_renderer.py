@@ -5,8 +5,8 @@ steam_audio_renderer.py
 A narrow Python binding/wrapper for Steam Audio 4.8.1, designed for the
 Living Brown Noise / Dream Instigator project.
 
-Hard-coded default DLL location:
-    D:\github\living-brown-noise-dream-instigator\phonon.dll
+Default DLL location: phonon.dll beside this Python module, independent
+of the current working directory.
 
 Architecture
 ------------
@@ -62,9 +62,7 @@ import numpy as np
 # Public defaults
 # =============================================================================
 
-DEFAULT_PROJECT_DIRECTORY: Final[Path] = Path(
-    r"D:\github\living-brown-noise-dream-instigator"
-)
+DEFAULT_PROJECT_DIRECTORY: Final[Path] = Path(__file__).resolve().parent
 DEFAULT_DLL_PATH: Final[Path] = (
     DEFAULT_PROJECT_DIRECTORY / "phonon.dll"
 )
@@ -257,7 +255,10 @@ class _SteamAudioAPI:
     """Low-level function binding. Internal to this module."""
 
     def __init__(self, dll_path: Path) -> None:
-        self.dll_path = Path(dll_path)
+        self.dll_path = Path(dll_path).expanduser()
+        if not self.dll_path.is_absolute():
+            self.dll_path = DEFAULT_PROJECT_DIRECTORY / self.dll_path
+        self.dll_path = self.dll_path.resolve()
 
         if not self.dll_path.exists():
             raise FileNotFoundError(
@@ -402,7 +403,10 @@ class SteamAudioRenderer:
         validation_enabled: bool = False,
         log_messages: bool = True,
     ) -> None:
-        self.dll_path = Path(dll_path)
+        self.dll_path = Path(dll_path).expanduser()
+        if not self.dll_path.is_absolute():
+            self.dll_path = DEFAULT_PROJECT_DIRECTORY / self.dll_path
+        self.dll_path = self.dll_path.resolve()
         self.sample_rate = int(sample_rate)
         self.frame_size = int(frame_size)
         self.validation_enabled = bool(validation_enabled)

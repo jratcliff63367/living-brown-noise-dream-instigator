@@ -7391,6 +7391,7 @@ class LivingBrownNoiseMixer:
             sample_rate=self.sample_rate, heartbeat_state=heartbeat_state,
             seed=self.common.seed + 38001)
         self.spatial_renderer = SteamAudioRenderer(
+            dll_path=SCRIPT_DIRECTORY / "phonon.dll",
             sample_rate=int(self.sample_rate),
             frame_size=STEAM_SPATIAL_FRAME_SIZE,
             validation_enabled=False,
