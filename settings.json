@@ -122,7 +122,7 @@
   "export_cooldown_start_minutes": 62,
   "export_duration_minutes": 480,
   "guided_meditation": {
-    "base_directory": "D:\\github\\living-brown-noise-dream-instigator\\ceremonies\\indian\\guided-meditation",
+    "base_directory": "ceremonies/indian/guided-meditation",
     "document": {
       "default_scenario": "General introduction",
       "scenarios": [
@@ -130,12 +130,12 @@
           "events": [
             {
               "mantra": "female-om-chant.mp3",
-              "mantra_volume": 1.0,
-              "pause_after_mantra_seconds": 3.0,
+              "mantra_volume": 1.03,
+              "pause_after_mantra_seconds": 1.5,
               "pause_after_voice_seconds": 21.5,
               "type": "voice",
               "voice": "voice-intro.mp3",
-              "voice_volume": 1.0
+              "voice_volume": 0.88
             }
           ],
           "name": "General introduction"
@@ -173,9 +173,9 @@
       ],
       "version": 1
     },
-    "enabled": false,
+    "enabled": true,
     "expanded": true,
-    "scenario": "General introduction"
+    "scenario": "Exertion cooldown"
   },
   "heartbeat": {
     "prominence_evolution_max_seconds": 360.0,
@@ -188,10 +188,10 @@
     "rate_min_bpm": 30.0
   },
   "heartbeat_spatial": {
-    "distance": 1.8288074990540228,
-    "horizontal": -1.2078894602453034,
+    "distance": 3.719654409391933,
+    "horizontal": -2.4555884733908866,
     "level_db": 19.5,
-    "vertical": 0.12820396659031053
+    "vertical": 1.6814907123048415
   },
   "heartbeat_spatial_panel_expanded": false,
   "meditation": {

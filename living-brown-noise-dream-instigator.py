@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import json
+from audio_diagnostics import note as diagnostic_note, trace as diagnostic_trace, open_audio
 import logging
 import os
 import tempfile
@@ -443,6 +444,7 @@ LOGGER = configure_startup_logging()
 
 
 def log_stage(message: str) -> None:
+    diagnostic_note("STARTUP", message=message)
     LOGGER.info(message)
     for handler in LOGGER.handlers:
         try:
@@ -3452,6 +3454,7 @@ class AudioFileDecoder:
         )
 
     @staticmethod
+    @diagnostic_trace("ASSET DECODE")
     def _decode_audio_file(
         path: Path,
     ) -> tuple[np.ndarray, int]:
@@ -3462,7 +3465,7 @@ class AudioFileDecoder:
         Source sample rate is preserved here; the existing resampler converts
         it to the engine rate afterward.
         """
-        container = av.open(str(path))
+        container = open_audio(str(path))
 
         try:
             audio_streams = [
@@ -5867,7 +5870,7 @@ class CeremonyRecordingDecoder:
     def probe_duration_seconds(cls, path: Path) -> float:
         if not Path(path).is_file():
             raise FileNotFoundError(f"Meditation recording not found: {path}")
-        container = av.open(str(path))
+        container = open_audio(str(path))
         try:
             return cls._duration(container, cls._audio_stream(container))
         finally:
@@ -5878,7 +5881,7 @@ class CeremonyRecordingDecoder:
         if not Path(path).is_file():
             raise FileNotFoundError(f"Meditation recording not found: {path}")
         try:
-            self.container = av.open(str(path))
+            self.container = open_audio(str(path))
             stream = self._audio_stream(self.container)
             self.duration_seconds = self._duration(self.container, stream)
             self.resampler = av.audio.resampler.AudioResampler(
@@ -8708,7 +8711,7 @@ class ExportWorker(QThread):
 
             try:
                 output_started = True
-                container = av.open(
+                container = open_audio(
                     str(output),
                     mode="w",
                     format="mp3",
@@ -11970,6 +11973,7 @@ class MainWindow(QMainWindow):
         category: str,
         message: str,
     ) -> None:
+        diagnostic_note("CONDUCTOR", category=category, message=message)
         elapsed = time.time() - self._conductor_log_started
         line = (
             f"{elapsed:012.3f}  "
@@ -13828,6 +13832,7 @@ def build_application() -> tuple[QApplication, MainWindow]:
 
 
 def main() -> int:
+    diagnostic_note("MAIN", file=__file__, guided_module=sys.modules["guided_meditation"].__file__, av_version=av.__version__)
     install_exception_logging()
     log_stage("=" * 72)
     log_stage("Dream Instigator startup")

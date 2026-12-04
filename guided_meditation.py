@@ -8,6 +8,7 @@ and pause events. All times are seconds; all paths are relative to the JSON.
 from __future__ import annotations
 
 import copy
+from audio_diagnostics import note as diagnostic_note, trace, asset, open_audio
 import json
 import math
 import queue
@@ -15,6 +16,49 @@ from dataclasses import dataclass
 from pathlib import Path
 
 import numpy as np
+
+
+PROJECT_DIRECTORY = Path(__file__).resolve().parent
+
+
+def project_path(value):
+    """Rebase legacy project-owned absolute paths without touching the old drive.
+
+    Paths outside this project remain explicit external paths. Relative saved
+    base directories are always relative to the script, never the process cwd.
+    """
+    from pathlib import PureWindowsPath
+    text = str(value).replace("\\", "/")
+    windows = PureWindowsPath(text)
+    absolute = windows.is_absolute() or Path(text).is_absolute()
+    if not absolute:
+        return PROJECT_DIRECTORY / text
+    parts = text.split("/")
+    matches = [i for i, part in enumerate(parts)
+               if part.casefold() == PROJECT_DIRECTORY.name.casefold()]
+    if matches:
+        suffix = parts[matches[-1] + 1:]
+        if ".." not in suffix:
+            new = PROJECT_DIRECTORY.joinpath(*suffix)
+            if str(new).replace("\\", "/").casefold() != text.casefold():
+                diagnostic_note("GUIDED PATH REBASED", old=str(value), new=str(new))
+            return new
+    return Path(value)
+
+
+def saved_base_path(base):
+    """Keep project-owned settings portable; retain external directories."""
+    try:
+        return Path(base).relative_to(PROJECT_DIRECTORY).as_posix()
+    except ValueError:
+        return str(base)
+
+
+def audio_path(base, value):
+    from pathlib import PureWindowsPath
+    if Path(value).is_absolute() or PureWindowsPath(str(value)).is_absolute():
+        return project_path(value).resolve()
+    return (Path(base) / value).resolve()
 
 
 PHYSIOLOGY = {
@@ -146,12 +190,13 @@ def physiology_curves(event, seconds):
     return weight, heart, breath
 
 
+@trace("GUIDED DECODE")
 def decode_audio(path, rate, cancel=None):
     """Worker-only decode; exact sample count, bounded total per unique clip."""
     import av
     chunks = []
     count = 0
-    with av.open(str(path)) as container:
+    with open_audio(str(path)) as container:
         stream = container.streams.audio[0]
         resampler = av.AudioResampler(format="fltp", layout="stereo", rate=rate)
         for frame in container.decode(stream):
@@ -170,6 +215,7 @@ def decode_audio(path, rate, cancel=None):
     audio = np.concatenate(chunks)
     if not np.isfinite(audio).all():
         raise ValueError(f"Non-finite audio: {path}")
+    diagnostic_note("GUIDED DECODED", path=str(path), frames=len(audio), rate=rate, seconds=len(audio)/rate, peak=float(np.max(np.abs(audio))))
     audio.flags.writeable = False
     return audio
 
@@ -183,8 +229,11 @@ class PreparedEvent:
     label: str = ""
 
 
+@trace("GUIDED PREPARE")
 def prepare_events(events, base_directory, sample_rate, cancel=None, decoder=decode_audio, seed=0):
     """Call on loader/export worker, never GUI/audio callback. Reuses repeated clips."""
+    diagnostic_note("GUIDED PREPARE REQUEST", base=str(base_directory), base_exists=Path(base_directory).is_dir(), rate=sample_rate, events=events)
+    base_directory = project_path(base_directory)
     result, cache = [], {}
     total_bytes = 0
     for event in events:
@@ -193,7 +242,7 @@ def prepare_events(events, base_directory, sample_rate, cancel=None, decoder=dec
         e = validate_event(event)
         if e["type"] == "voice":
             for key, pause in (("mantra", "pause_after_mantra_seconds"), ("voice", "pause_after_voice_seconds")):
-                path = (Path(base_directory) / e[key]).resolve()
+                path = audio_path(base_directory, e[key])
                 if path not in cache:
                     if not path.is_file():
                         raise FileNotFoundError(f"Guided {key} file not found: {path}")
@@ -206,7 +255,7 @@ def prepare_events(events, base_directory, sample_rate, cancel=None, decoder=dec
                 if e[pause] > 0:
                     result.append(PreparedEvent("pause", max(1, round(e[pause] * sample_rate)), {}, label="Quiet interval"))
         elif e["type"] == "physiology":
-            path = (Path(base_directory) / e["breath_audio"]).resolve()
+            path = audio_path(base_directory, e["breath_audio"])
             if path not in cache:
                 if not path.is_file():
                     raise FileNotFoundError(f"Guided breathing recording not found: {path}")
@@ -233,6 +282,7 @@ def prepare_events(events, base_directory, sample_rate, cancel=None, decoder=dec
                                         audio, f"Recorded breathing — {path.name}"))
         else:
             result.append(PreparedEvent(e["type"], max(1, round(e["duration_seconds"] * sample_rate)), e, label=e["type"]))
+    diagnostic_note("GUIDED PREPARED", events=[(e.kind, e.label, e.frames/sample_rate) for e in result])
     return tuple(result)
 
 
@@ -254,6 +304,7 @@ class GuidedEngine:
         self.smoothed_heart_db = None
 
     def start(self, events):
+        diagnostic_note("GUIDED START QUEUED", events=len(events), busy=self.busy)
         self.commands.put(("start", events))
 
     def stop(self, seconds=5.0):
@@ -282,6 +333,7 @@ class GuidedEngine:
             if kind == "start":
                 # GUI prevents replacement while playing: stop/fade before retesting.
                 if self.busy:
+                    diagnostic_note("GUIDED START IGNORED", reason="already busy")
                     continue
                 self.events, self.index, self.offset, self.elapsed = value, 0, 0, 0
                 self.stopping = None
@@ -289,6 +341,7 @@ class GuidedEngine:
                 self.smoothed_heart_db = None
                 self.busy = bool(value)
                 self.revision += 1
+                diagnostic_note("GUIDED START CONSUMED", revision=self.revision, busy=self.busy)
             elif kind == "heart_volume":
                 if self.busy:
                     self.live_heart_db = value
@@ -307,6 +360,7 @@ class GuidedEngine:
         while written < count and self.busy:
             e = self.events[self.index]
             if self.offset == 0:
+                diagnostic_note("GUIDED EVENT RENDER", kind=e.kind, label=e.label, seconds=e.frames/self.sample_rate, spec=e.spec)
                 self.journal.put((self.clock + written, "GUIDED", e.label))
             n = min(count - written, e.frames - self.offset)
             sl = slice(written, written + n)
@@ -403,7 +457,8 @@ def create_panel(parent, mixer, start_audio, save_settings, float_control, saved
             self.loader = None
             self.requested = False
             self.saved = saved or {}
-            self.base = Path(self.saved.get("base_directory") or (Path(__file__).resolve().parent / "ceremonies/indian/guided-meditation"))
+            self.base = project_path(self.saved.get("base_directory") or "ceremonies/indian/guided-meditation")
+            diagnostic_note("GUIDED PANEL", module=__file__, base=str(self.base), base_exists=self.base.is_dir(), enabled=self.saved.get("enabled", False))
             try:
                 self.document = validate_document(self.saved.get("document") or example_document())
             except ValueError:
@@ -605,7 +660,7 @@ def create_panel(parent, mixer, start_audio, save_settings, float_control, saved
         def snapshot(self):
             self.commit()
             return {"enabled": self.enabled.isChecked(), "expanded": self.expand.isChecked(),
-                    "base_directory": str(self.base), "document": copy.deepcopy(self.document),
+                    "base_directory": saved_base_path(self.base), "document": copy.deepcopy(self.document),
                     "scenario": self.scenario.currentText()}
 
         def export_config(self):
@@ -642,7 +697,7 @@ def create_panel(parent, mixer, start_audio, save_settings, float_control, saved
                         if e["type"] in ("voice", "physiology"):
                             keys = ("mantra", "voice") if e["type"] == "voice" else ("breath_audio",)
                             for k in keys:
-                                absolute = (self.base / e[k]).resolve()
+                                absolute = audio_path(self.base, e[k])
                                 try: e[k] = Path(os.path.relpath(absolute, target.parent)).as_posix()
                                 except ValueError: e[k] = str(absolute)
                 d["default_scenario"] = self.scenario.currentText()
@@ -652,6 +707,7 @@ def create_panel(parent, mixer, start_audio, save_settings, float_control, saved
             except Exception as exc: QMessageBox.warning(self, "Save guided JSON", str(exc))
 
         def run_test(self, kind):
+            diagnostic_note("GUIDED TEST CLICK", kind=kind, loading=self.loading, busy=mixer.guided.busy, requested=self.requested, base=str(self.base))
             if self.loading or mixer.guided.busy or self.requested: return
             if getattr(parent, "export_worker", None) is not None:
                 QMessageBox.information(self, "Export running", "Wait for the current export before live testing."); return
@@ -671,6 +727,7 @@ def create_panel(parent, mixer, start_audio, save_settings, float_control, saved
             except Exception as exc: self.failed(str(exc))
 
         def loaded(self, events):
+            diagnostic_note("GUIDED LOADER DELIVERED", events=len(events), cancelled=self.load_cancelled)
             self.loading = False; self.loader = None
             if self.load_cancelled:
                 self.status.setText("Preparation cancelled")
@@ -679,10 +736,13 @@ def create_panel(parent, mixer, start_audio, save_settings, float_control, saved
             self.requested = True
             self.expected_revision = mixer.guided.revision + 1
             mixer.guided.start(events)
+            diagnostic_note("GUIDED AUDIO DEVICE START REQUEST")
             start_audio()
+            diagnostic_note("GUIDED AUDIO DEVICE START RETURNED")
             save_settings()
 
         def failed(self, message):
+            diagnostic_note("GUIDED UI FAILURE", message=message)
             self.loading = False; self.loader = None
             self.load_error = message
             self.status.setText(message)
@@ -694,6 +754,11 @@ def create_panel(parent, mixer, start_audio, save_settings, float_control, saved
             mixer.guided.stop(5)
 
         def poll(self):
+            import time
+            now = time.monotonic()
+            if now - getattr(self, "_diagnostic_time", 0) >= 10:
+                self._diagnostic_time = now
+                diagnostic_note("GUIDED STATUS", loading=self.loading, requested=self.requested, busy=mixer.guided.busy, clock=mixer.guided.clock, status=mixer.guided.status, enabled=self.enabled.isChecked(), guided_mix=getattr(mixer, "guided_mix", None), error=self.load_error)
             if self.requested and mixer.guided.revision >= self.expected_revision:
                 self.requested = False
             if not self.loading and not self.load_error and (mixer.guided.busy or self.requested or mixer.guided.status != "Ready"):
