@@ -1,0 +1,195 @@
+{
+  "version": 1,
+  "default_scenario": "Binaural tone meditation",
+  "scenarios": [
+    {
+      "name": "General introduction",
+      "events": [
+        {
+          "type": "voice",
+          "mantra": "female-om-chant.mp3",
+          "voice": "voice-intro.mp3",
+          "mantra_volume": 1.0,
+          "voice_volume": 1.0,
+          "pause_after_mantra_seconds": 3.0,
+          "pause_after_voice_seconds": 8.0
+        }
+      ]
+    },
+    {
+      "name": "Exertion cooldown",
+      "events": [
+        {
+          "type": "voice",
+          "mantra": "female-om-chant.mp3",
+          "voice": "exertion-cooldown-voice-intro.mp3",
+          "mantra_volume": 1.0,
+          "voice_volume": 1.0,
+          "pause_after_mantra_seconds": 3.0,
+          "pause_after_voice_seconds": 8.0
+        },
+        {
+          "type": "physiology",
+          "fade_in_seconds": 15.0,
+          "fade_out_seconds": 30.0,
+          "heart_start_bpm": 110.0,
+          "heart_end_bpm": 50.0,
+          "heart_level_db": -12.0,
+          "breath_level_db": -12.0,
+          "curve": "ease_out",
+          "curve_strength": 3.0,
+          "breath_audio": "exertion-cooldown-breathing.mp3"
+        },
+        {
+          "type": "pause",
+          "duration_seconds": 30.0
+        }
+      ]
+    },
+    {
+      "name": "Binaural tone meditation",
+      "events": [
+        {
+          "type": "pause",
+          "duration_seconds": 5.0
+        },
+        {
+          "type": "voice",
+          "mantra": "female-om-chant.mp3",
+          "voice": "beats01.mp3",
+          "mantra_volume": 0.75,
+          "voice_volume": 1.0,
+          "pause_after_mantra_seconds": 3.0,
+          "pause_after_voice_seconds": 4.0
+        },
+        {
+          "type": "voice",
+          "mantra": "",
+          "voice": "beats02.mp3",
+          "mantra_volume": 0.75,
+          "voice_volume": 1.0,
+          "pause_after_mantra_seconds": 3.0,
+          "pause_after_voice_seconds": 4.0
+        },
+        {
+          "type": "tones",
+          "mode": "right",
+          "left_audio": "tones/left-ear-tone-01.wav",
+          "right_audio": "tones/right-ear-tone-01.wav",
+          "duration_seconds": 25.0,
+          "fade_in_seconds": 4.0,
+          "fade_out_seconds": 6.0,
+          "level_db": -9.0,
+          "left_trim_db": 0.0,
+          "right_trim_db": 20.0,
+          "left_pitch_semitones": 0.0,
+          "right_pitch_semitones": 0.0,
+          "motion_depth": 0.85,
+          "presence_depth_db": 9.0,
+          "brown_reduction_db": -4.0,
+          "pitch_drift_cents": 18.0,
+          "drift_seconds": 90.0,
+          "preview_seconds": 0.0,
+          "voice": "",
+          "voice_volume": 1.0,
+          "pause_after_voice_seconds": 0.0,
+          "seed": 137,
+          "brown_base_db": -18.0
+        },
+        {
+          "type": "pause",
+          "duration_seconds": 3.0
+        },
+        {
+          "type": "voice",
+          "mantra": "",
+          "voice": "beats03.mp3",
+          "mantra_volume": 0.75,
+          "voice_volume": 1.0,
+          "pause_after_mantra_seconds": 3.0,
+          "pause_after_voice_seconds": 4.0
+        },
+        {
+          "type": "tones",
+          "mode": "left",
+          "left_audio": "tones/left-ear-tone-01.wav",
+          "right_audio": "tones/right-ear-tone-01.wav",
+          "duration_seconds": 25.0,
+          "fade_in_seconds": 4.0,
+          "fade_out_seconds": 6.0,
+          "level_db": -9.0,
+          "left_trim_db": 0.0,
+          "right_trim_db": 20.0,
+          "left_pitch_semitones": 0.0,
+          "right_pitch_semitones": 0.0,
+          "motion_depth": 0.85,
+          "presence_depth_db": 9.0,
+          "brown_reduction_db": -4.0,
+          "pitch_drift_cents": 18.0,
+          "drift_seconds": 90.0,
+          "preview_seconds": 0.0,
+          "voice": "",
+          "voice_volume": 1.0,
+          "pause_after_voice_seconds": 0.0,
+          "seed": 137,
+          "brown_base_db": -18.0
+        },
+        {
+          "type": "pause",
+          "duration_seconds": 3.0
+        },
+        {
+          "type": "voice",
+          "mantra": "",
+          "voice": "beats04.mp3",
+          "mantra_volume": 0.75,
+          "voice_volume": 1.0,
+          "pause_after_mantra_seconds": 3.0,
+          "pause_after_voice_seconds": 4.0
+        },
+        {
+          "type": "tones",
+          "mode": "meditation",
+          "left_audio": "tones/left-ear-tone-01.wav",
+          "right_audio": "tones/right-ear-tone-01.wav",
+          "duration_seconds": 600.0,
+          "fade_in_seconds": 8.0,
+          "fade_out_seconds": 30.0,
+          "level_db": -9.0,
+          "left_trim_db": 0.0,
+          "right_trim_db": 20.0,
+          "left_pitch_semitones": 0.0,
+          "right_pitch_semitones": 0.0,
+          "motion_depth": 0.85,
+          "presence_depth_db": 9.0,
+          "brown_reduction_db": -4.0,
+          "pitch_drift_cents": 18.0,
+          "drift_seconds": 90.0,
+          "preview_seconds": 30.0,
+          "voice": "beats05.mp3",
+          "voice_volume": 1.0,
+          "pause_after_voice_seconds": 5.0,
+          "seed": 137,
+          "brown_base_db": -18.0
+        },
+        {
+          "type": "pause",
+          "duration_seconds": 8.0
+        },
+        {
+          "type": "voice",
+          "mantra": "female-om-chant.mp3",
+          "voice": "beats06.mp3",
+          "mantra_volume": 0.75,
+          "voice_volume": 1.0,
+          "pause_after_mantra_seconds": 3.0,
+          "pause_after_voice_seconds": 4.0
+        },
+        {
+          "type": "pause",
+          "duration_seconds": 20.0
+        }
+      ]
+    }
+  ]
+}

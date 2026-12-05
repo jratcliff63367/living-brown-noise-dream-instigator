@@ -7813,6 +7813,7 @@ class LivingBrownNoiseMixer:
         modes = self.mode_state.get()
         elapsed_seconds = frame_count / self.sample_rate
         guided_audio, guided_weight, guided_heart, guided_breath, guided_heart_db, guided_breath_db = self.guided.render(frame_count)
+        guided_brown_gain = self.guided.brown_gain
         # Guided mode freezes random performance scheduling after a gentle handoff.
         # Its independent script clock is never governed by export's sleep cooldown.
         target = 1.0 if self.guided_enabled else 0.0
@@ -8180,7 +8181,7 @@ class LivingBrownNoiseMixer:
 
         # The same continuously evolving meditation gain applies to ALL brown
         # sources and, below, the heartbeat. No gong/bowl-specific branching.
-        stereo *= brown_ceremony_gain[:, np.newaxis]
+        stereo *= (brown_ceremony_gain * guided_brown_gain)[:, np.newaxis]
 
         heartbeat = self.heartbeat.generate(frame_count)
         manual_heartbeat_position_spec = (
@@ -8236,6 +8237,7 @@ class LivingBrownNoiseMixer:
             * heartbeat_curve
             * heartbeat_level
             * brown_ceremony_gain
+            * guided_brown_gain
         )
 
         self.current_heartbeat = float(
@@ -8289,10 +8291,22 @@ class LivingBrownNoiseMixer:
         bass_audio, bass_solo = self.deep_bass.generate(frame_count)
         # Bass belongs to the bed and follows ceremony attenuation. Solo removes
         # that attenuation for an honest isolated audition; other states keep running.
-        bass_audio *= (brown_ceremony_gain * (1. - bass_solo) + bass_solo)[:, None]
+        bass_audio *= (brown_ceremony_gain * guided_brown_gain * (1. - bass_solo) + bass_solo)[:, None]
         stereo = stereo * (1. - bass_solo[:, None]) + bass_audio
 
         # Guided voice and recorded breathing retain their stereo image; no ceremony ducking.
+        # Sparse sample-clock diagnostics: actual bed and guided buses before
+        # the master gain/limiter, not just requested control values.
+        if (self.guided.active_tone_index is not None and
+                self.guided.clock - getattr(self, "_guided_mix_probe_clock", -10*self.sample_rate)
+                >= 10*self.sample_rate):
+            self._guided_mix_probe_clock = self.guided.clock
+            diagnostic_note("GUIDED MIX LEVELS", sample=self.guided.clock,
+                bed_rms=np.sqrt(np.mean(stereo*stereo, axis=0)).tolist(),
+                guided_rms=np.sqrt(np.mean(guided_audio*guided_audio, axis=0)).tolist(),
+                brown_gain_min=float(np.min(guided_brown_gain)),
+                brown_gain_max=float(np.max(guided_brown_gain)),
+                master_gain_db=self.mixer_spec.master_gain_db)
         stereo += guided_audio
         stereo *= 10.0 ** (
             self.mixer_spec.master_gain_db / 20.0
