@@ -30,9 +30,9 @@
     "period_max_seconds": 160.0,
     "period_min_seconds": 5.0
   },
-  "breath_evolution_panel_expanded": true,
-  "breath_panel_expanded": true,
-  "brown_motion_panel_expanded": true,
+  "breath_evolution_panel_expanded": false,
+  "breath_panel_expanded": false,
+  "brown_motion_panel_expanded": false,
   "brown_noise": {
     "base_gain_db": 13.25,
     "base_highpass_hz": 11.0,
@@ -120,7 +120,7 @@
   "export_cooldown_enabled": true,
   "export_cooldown_fade_minutes": 182,
   "export_cooldown_start_minutes": 62,
-  "export_duration_minutes": 480,
+  "export_duration_minutes": 60,
   "guided_meditation": {
     "base_directory": "ceremonies/indian/guided-meditation",
     "document": {
@@ -271,7 +271,7 @@
               "voice_volume": 1.0
             },
             {
-              "brown_base_db": -18.0,
+              "brown_base_db": -3.0,
               "brown_reduction_db": -4.0,
               "drift_seconds": 90.0,
               "duration_seconds": 600.0,
@@ -280,7 +280,7 @@
               "left_audio": "tones/left-ear-tone-01.wav",
               "left_pitch_semitones": 0.0,
               "left_trim_db": 0.0,
-              "level_db": -9.0,
+              "level_db": 0.0,
               "mode": "meditation",
               "motion_depth": 0.0,
               "pause_after_voice_seconds": 5.0,
@@ -333,10 +333,10 @@
     "rate_min_bpm": 30.0
   },
   "heartbeat_spatial": {
-    "distance": 3.719654409391933,
-    "horizontal": -2.4555884733908866,
+    "distance": 1.8288074990540228,
+    "horizontal": -1.2078894602453034,
     "level_db": 19.5,
-    "vertical": 1.6814907123048415
+    "vertical": 0.12820396659031053
   },
   "heartbeat_spatial_panel_expanded": false,
   "meditation": {
@@ -417,7 +417,7 @@
   "motif_manual_group_expanded": false,
   "motif_panel_expanded": false,
   "motif_spatial_setup_group_expanded": false,
-  "motion_panel_expanded": true,
+  "motion_panel_expanded": false,
   "noise_panel_expanded": false,
   "organic_motion": {
     "damping_ratio": 1.07,

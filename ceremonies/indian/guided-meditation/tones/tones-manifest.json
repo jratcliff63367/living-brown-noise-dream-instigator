@@ -1,21 +1,79 @@
 {
   "sample_rate": 48000,
-  "duration_seconds": 60,
-  "format": "mono PCM16",
-  "peak_amplitude": 0.22,
-  "frequency_difference_hz": 40.0,
+  "duration_seconds": 60.426,
+  "format": "mono IEEE float32 WAV",
+  "gain_db": 0.0,
+  "am_depth": 0.0,
+  "noise": false,
+  "slow_phase_coefficients": [
+    [
+      0.1952607673,
+      -0.7361059207
+    ],
+    [
+      -0.0136218137,
+      0.0912082472
+    ],
+    [
+      -0.1727958563,
+      -0.3360544753
+    ],
+    [
+      -0.1183011719,
+      -0.0458812645
+    ],
+    [
+      0.0339980305,
+      -0.0126058909
+    ],
+    [
+      -0.1876510207,
+      -0.0681995538
+    ]
+  ],
+  "wobble_hz": 0.6288683679210936,
+  "wobble_phase_depth": 0.1130110774,
   "tones": [
     {
       "filename": "left-ear-tone-01.wav",
-      "frequency_hz": 220.0,
-      "frames": 2880000,
-      "sha256": "a6139d05d909933f1d635f7dd7c956eeb879eebbae60b31a9b324282166434df"
+      "measured_hz": 298.81169921962345,
+      "amplitude": 0.0916029,
+      "harmonics": [
+        [
+          0.0490323,
+          2.176
+        ],
+        [
+          0.0237274,
+          1.527
+        ]
+      ],
+      "frequency_hz": 298.81176976798065,
+      "frames": 2900448,
+      "rms": 0.06486905643167235,
+      "peak": 0.09425712376832962,
+      "sha256": "606c99cdadcb5efbcc3551cd5caf6f2a0d2d396f4d7f313eda0fac438b2d9e4b"
     },
     {
       "filename": "right-ear-tone-01.wav",
-      "frequency_hz": 260.0,
-      "frames": 2880000,
-      "sha256": "88b10341b72e2bd2dbf4708c823997dc7a90c116dc50dcddc0d9e057477fbee4"
+      "measured_hz": 302.6678822289334,
+      "amplitude": 0.1049952,
+      "harmonics": [
+        [
+          0.0187247,
+          -2.08
+        ],
+        [
+          0.003803,
+          -1.798
+        ]
+      ],
+      "frequency_hz": 302.6677258133916,
+      "frames": 2900448,
+      "rms": 0.07425636885646773,
+      "peak": 0.10588741302490234,
+      "sha256": "3a470a17cf9c0417597c2a50438b2aaf8c5cbe6381cdb18d30ce7a538660389a"
     }
-  ]
+  ],
+  "frequency_difference_hz": 3.8559560454109487
 }
