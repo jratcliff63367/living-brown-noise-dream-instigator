@@ -17,7 +17,7 @@ from dataclasses import dataclass
 from pathlib import Path
 
 import numpy as np
-from guided_tones import (TONES, LIMITS as TONE_LIMITS, LIVE_KEYS, TonePlayback,
+from guided_tones import (REFERENCE_TEST_DISABLED, TONES, LIMITS as TONE_LIMITS, LIVE_KEYS, TonePlayback,
                           validate_tones, prepare_tones, binaural_scenario)
 
 
@@ -679,8 +679,11 @@ def create_panel(parent, mixer, start_audio, save_settings, float_control, saved
                     low, high = TONE_LIMITS[key]
                     control = float_control(minimum=low, maximum=high, value=TONES[key], step=step,
                         decimals=2, suffix=suffix, on_change=lambda value, k=key: self.tone_changed(k, value))
+                    if key in REFERENCE_TEST_DISABLED:
+                        control.setEnabled(False)
+                        title = title.replace(" (LIVE)", "") + " (bypassed for test)"
                     self.tone_controls[key] = control; form.addRow(title, control)
-            detail = QLabel("In meditation mode, the fixed both-ear preview comes first, then the optional voice, then the meditation timer. The tones continue underneath the voice. Motion and extra brown-bed variation begin after the voice and its pause. The brown bed fades to the tone-level setting during EVERY tone event, including previews, and returns as the tone ends. Set Brown level to -60 dB to nearly isolate the tones. Set travel to 0 for fixed ears. The supplied right loop is much quieter; its +20 dB trim balances it for listening. Each loop keeps its own spectrum. Frequencies are experimental, not a prescribed beat frequency.")
+            detail = QLabel("LBN plays during tones, following the Brown level controls and smooth entrance/exit attenuation. Per-ear trims, ebb/flow, panning, pitch offsets/drift, and narration ducking are bypassed regardless of saved values. Both source channels retain their original relative levels and play at their original pitch in their assigned ears. Shared tone level and entrance/exit fades remain active. Loop-seam validation remains disabled.")
             detail.setWordWrap(True); tf.addWidget(detail)
             body.addWidget(self.tone_box)
             self.pause = float_control(minimum=.01, maximum=3600, value=30, step=.01,

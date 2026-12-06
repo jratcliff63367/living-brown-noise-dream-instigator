@@ -1,115 +1,21 @@
 {
-  "format_version": 3,
-  "generator": "generate-tones.py",
+  "sample_rate": 48000,
+  "duration_seconds": 60,
+  "format": "mono PCM16",
+  "peak_amplitude": 0.22,
+  "frequency_difference_hz": 40.0,
   "tones": [
     {
-      "file": "left-ear-tone-01.wav",
-      "profile": "left",
-      "seed": 2026120501,
-      "sample_rate_hz": 48000,
-      "channels": 1,
-      "pcm_bits": 16,
+      "filename": "left-ear-tone-01.wav",
+      "frequency_hz": 220.0,
       "frames": 2880000,
-      "duration_seconds": 60.0,
-      "requested_carrier_hz": 298.7499436626384,
-      "actual_carrier_hz": 298.75,
-      "carrier_cycles_per_loop": 17925,
-      "carrier_rounding_hz": 5.6337361627356586e-05,
-      "fundamental_peak_amplitude": 0.24490941600924726,
-      "peak_before_pcm": 0.29724736059705886,
-      "rms_before_pcm": 0.1738920670604631,
-      "texture_rms": 0.0,
-      "additional_tones": [
-        {
-          "requested_frequency_hz": 108.33529541777138,
-          "actual_frequency_hz": 108.33333333333333,
-          "cycles_per_loop": 6500,
-          "peak_amplitude": 0.011911331826827623
-        },
-        {
-          "requested_frequency_hz": 98.2120520351773,
-          "actual_frequency_hz": 98.21666666666667,
-          "cycles_per_loop": 5893,
-          "peak_amplitude": 0.008310876178849487
-        },
-        {
-          "requested_frequency_hz": 119.44499180517205,
-          "actual_frequency_hz": 119.45,
-          "cycles_per_loop": 7167,
-          "peak_amplitude": 0.007339757499281811
-        }
-      ],
-      "tone_only": true,
-      "modulation": {
-        "frequency_deviation_rms_hz": 0.18540214746527625,
-        "frequency_deviation_min_hz": -0.6329450354904997,
-        "frequency_deviation_max_hz": 0.5980304930947616,
-        "amplitude_variation_rms_fraction": 0.021502718419757406,
-        "phase_deviation_rms_radians": 0.4443738673583293
-      },
-      "loop_method": "periodic Fourier AM/FM; whole-cycle oscillators; no endpoint duplication or fades",
-      "wav_validation": {
-        "boundary_step_pcm_units": 183,
-        "interior_step_p99_pcm_units": 372.0,
-        "interior_step_max_pcm_units": 403,
-        "first_sample_pcm": -7623,
-        "last_sample_pcm": -7440,
-        "sha256": "03452b88c2a6b9bdec7028b8216e1890cfee3fb1b2553fbc219e0953826c22aa"
-      }
+      "sha256": "a6139d05d909933f1d635f7dd7c956eeb879eebbae60b31a9b324282166434df"
     },
     {
-      "file": "right-ear-tone-01.wav",
-      "profile": "right",
-      "seed": 2026120502,
-      "sample_rate_hz": 48000,
-      "channels": 1,
-      "pcm_bits": 16,
+      "filename": "right-ear-tone-01.wav",
+      "frequency_hz": 260.0,
       "frames": 2880000,
-      "duration_seconds": 60.0,
-      "requested_carrier_hz": 108.31865667758512,
-      "actual_carrier_hz": 108.31666666666666,
-      "carrier_cycles_per_loop": 6499,
-      "carrier_rounding_hz": -0.0019900109184618486,
-      "fundamental_peak_amplitude": 0.012631061375489283,
-      "peak_before_pcm": 0.03112386752029611,
-      "rms_before_pcm": 0.013064798177136983,
-      "texture_rms": 0.0,
-      "additional_tones": [
-        {
-          "requested_frequency_hz": 98.18216183625017,
-          "actual_frequency_hz": 98.18333333333334,
-          "cycles_per_loop": 5891,
-          "peak_amplitude": 0.011573650049054095
-        },
-        {
-          "requested_frequency_hz": 119.4682562697698,
-          "actual_frequency_hz": 119.46666666666667,
-          "cycles_per_loop": 7168,
-          "peak_amplitude": 0.006919885540187564
-        }
-      ],
-      "tone_only": true,
-      "modulation": {
-        "frequency_deviation_rms_hz": 0.0,
-        "frequency_deviation_min_hz": 0.0,
-        "frequency_deviation_max_hz": 0.0,
-        "amplitude_variation_rms_fraction": 0.0,
-        "phase_deviation_rms_radians": 0.0
-      },
-      "loop_method": "periodic Fourier AM/FM; whole-cycle oscillators; no endpoint duplication or fades",
-      "wav_validation": {
-        "boundary_step_pcm_units": 1,
-        "interior_step_p99_pcm_units": 13.0,
-        "interior_step_max_pcm_units": 15,
-        "first_sample_pcm": 260,
-        "last_sample_pcm": 259,
-        "sha256": "15bc48688a3d2f6c143c98d6a6de5009cf2be3c9bb0ae916fb8e087ed64ead1d"
-      }
+      "sha256": "88b10341b72e2bd2dbf4708c823997dc7a90c116dc50dcddc0d9e057477fbee4"
     }
-  ],
-  "note": "Corrected second exports: unequal channel spectra and fitted levels. No broadband noise. Right is a three-tone mixture, not a detuned copy of the left carrier. No single binaural beat frequency is implied.",
-  "source_references": [
-    "left-ear-second.wav",
-    "right-ear-second.wav"
   ]
 }

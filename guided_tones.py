@@ -27,6 +27,13 @@ TONES = {
     "seed": 137,
 }
 
+# Temporary reference audition. Ignore legacy per-ear compensation and all
+# movement/pitch/level modulation, even when present in saved settings.
+REFERENCE_TEST_DISABLED = frozenset({"left_trim_db", "right_trim_db",
+    "presence_depth_db", "motion_depth", "pitch_drift_cents",
+    "left_pitch_semitones", "right_pitch_semitones"})
+TONES.update({key: 0.0 for key in REFERENCE_TEST_DISABLED})
+
 # The limits are shared by validation and live controls.
 LIMITS = {
     "duration_seconds": (5, 7200), "fade_in_seconds": (0.05, 300),
@@ -72,6 +79,7 @@ def validate_tones(event):
         e.update(voice="", preview_seconds=0.0, pause_after_voice_seconds=0.0)
     if e["fade_in_seconds"] + e["fade_out_seconds"] > e["duration_seconds"]:
         raise ValueError("Tone fades must fit inside the tone duration")
+    e.update({key: 0.0 for key in REFERENCE_TEST_DISABLED})
     return e
 
 
@@ -141,11 +149,9 @@ def prepare_tones(spec, sample_rate, load):
         mono = np.ascontiguousarray(np.mean(audio, axis=1), dtype=np.float32)
         if not np.isfinite(mono).all() or np.max(np.abs(mono)) < 1e-8:
             raise ValueError(f"Invalid or silent {ear} tone loop")
-        # Reject accidentally faded/truncated loops with a conspicuous wrap.
-        step = float(abs(mono[0]-mono[-1]))
-        typical = float(np.percentile(np.abs(np.diff(mono)), 99.9)) if len(mono)>1 else 0
-        if step > max(0.002, typical*2.5):
-            raise ValueError(f"{ear} tone is not seamless; rerun generate-tones.py")
+        # Seamless-loop rejection temporarily disabled for recorded-tone testing.
+        # Play the supplied samples unchanged, including their loop boundary.
+        # Empty, silent, and non-finite audio validation above remains enabled.
         mono.flags.writeable = False
         loops.append(mono)
     voice = load(spec["voice"]) if mode == "meditation" and spec["voice"].strip() else None
@@ -163,6 +169,7 @@ def prepare_tones(spec, sample_rate, load):
 
 class TonePlayback:
     def __init__(self, plan, spec, sample_rate):
+        spec = {**spec, **{key: 0.0 for key in REFERENCE_TEST_DISABLED}}
         self.plan, self.spec, self.rate = plan, spec, sample_rate
         self.positions = [0.0, 0.0]
         self.current = {key: float(spec[key]) for key in LIVE_KEYS}
@@ -170,6 +177,8 @@ class TonePlayback:
         self.last = {}
 
     def set_parameter(self, key, value):
+        if key in REFERENCE_TEST_DISABLED:
+            return
         if key not in LIVE_KEYS:
             raise ValueError(f"{key} is not a live tone control")
         lo, hi = LIMITS[key]
@@ -208,18 +217,13 @@ class TonePlayback:
                    if e["mode"] == "meditation" else np.zeros(count))
         journey, presence, pitch_l, pitch_r = (interpolate_track(track, actual) for track in p.tracks)
         prominence = (presence+1)*0.5
-        level_db = c["level_db"] - dynamic*c["presence_depth_db"]*(1-prominence)
+        level_db = c["level_db"].copy()
         # Reduce the bed for EVERY tone event, including fixed-ear demos and
         # the teaching portion. Only the extra organic variation is gated by
         # meditation mode. env restores unity smoothly at both boundaries.
         brown_db = (c["brown_base_db"] + dynamic*c["brown_reduction_db"]*prominence)*env
         brown_gain = np.power(10.0, brown_db/20.0)
-        # Ease tones underneath the fifth narration without interrupting them.
-        if p.voice is not None:
-            start = p.voice_start/sr
-            end = start+len(p.voice)/sr
-            duck = smooth((seconds-(start-2.0))/2.0) * (1-smooth((seconds-end)/2.0))
-            level_db -= 6.0*duck
+        # No automatic narration ducking during reference comparison.
         gain = env*np.power(10.0, level_db/20.0)
         # Independent sources travel toward and across the centre, then back.
         # They are NOT routed through HRTF crossfeed during fixed-ear lessons.
