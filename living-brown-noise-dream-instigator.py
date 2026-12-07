@@ -258,7 +258,7 @@ class ExportShuffleState:
         finally:
             self.close()
 
-    def statistics(self, style_directory: Path, ambient_directory: Path) -> dict:
+    def statistics(self, style_directory: Path, ambient_directory: Path, tone_base=None, tone_manifest="tones/tones-manifest.json") -> dict:
         """Reconcile a read-only snapshot using the export's own bag rules.
 
         Called in a worker thread. No audio decoding, selection or checkpoint
@@ -292,7 +292,17 @@ class ExportShuffleState:
                            sum(rating == tier for rating in tiers.values()))
                           for tier in bag.TIERS]
                 rows.append({"category": category, "counts": counts, "cycle": bag.cycle})
-            return {"rows": rows, "loaded": self.loaded,
+            import long_meditation as longtones
+            base = Path(tone_base or (SCRIPT_DIRECTORY/'ceremonies/indian/guided-meditation'))
+            tone_note = ''
+            try:
+                entries = longtones.scan_catalog(base/tone_manifest)
+                key = longtones.state_key(base,SCRIPT_DIRECTORY)
+                tones = longtones.Bag(entries,self.data['bags'].get(key),0)
+                rows.append({'category':'tones (unranked)', 'counts':[(len(tones.state['remaining']),len(entries)),(0,0),(0,0)],'cycle':tones.state['cycle']})
+            except (FileNotFoundError,ValueError,KeyError) as exc:
+                tone_note = '\nTone library: '+str(exc)
+            return {"tone_note":tone_note,"rows": rows, "loaded": self.loaded,
                     "last_export": self.data.get("last_export", "")}
         finally:
             self.close()
@@ -7821,7 +7831,17 @@ class LivingBrownNoiseMixer:
                                              -elapsed_seconds / 5.0, elapsed_seconds / 5.0))
         guided_gate = np.linspace(self.guided_mix, end, frame_count, endpoint=False, dtype=np.float32)
         self.guided_mix = end
+        ambient_target = 0.0 if self.guided.allow_ambients else target
+        vocal_target = 0.0 if self.guided.allow_vocals else target
+        def performance_gate(name, goal):
+            start = getattr(self,name,self.guided_mix)
+            finish = start+float(np.clip(goal-start,-elapsed_seconds/5.,elapsed_seconds/5.))
+            setattr(self,name,finish)
+            return np.linspace(start,finish,frame_count,endpoint=False,dtype=np.float32)
+        ambient_gate = performance_gate('_guided_ambient_gate',ambient_target)
+        guided_gate = performance_gate('_guided_vocal_gate',vocal_target)
         guided_frozen = bool(guided_gate[0] >= 1.0)
+        ambient_frozen = bool(ambient_gate[0] >= 1.0)
         guided_amount = float(np.mean(guided_weight))
 
         # A due ceremony waits for the full ambient spatial exit. This is a
@@ -7848,10 +7868,14 @@ class LivingBrownNoiseMixer:
             meditation_audio *= (1.0 - guided_gate)[:, None]
             meditation_curve *= 1.0 - guided_gate
             brown_ceremony_gain = 1.0 + (brown_ceremony_gain - 1.0) * (1.0 - guided_gate)
+        if self.guided.allow_ambients or self.guided.allow_vocals:
+            brown_ceremony_gain = np.ones(frame_count,dtype=np.float32)
         self.dream_motif_3d.start_blocked = bool(
             self.meditation._pending_name is not None
             and self.meditation._pending_due_sample <= self.meditation.elapsed_samples
         )
+        if self.guided.allow_ambients and not self.guided.allow_vocals:
+            self.dream_motif_3d.start_blocked = False
         self.current_meditation_mix = float(meditation_curve[-1])
         meditation_amount = self.current_meditation_mix
 
@@ -8273,15 +8297,15 @@ class LivingBrownNoiseMixer:
         # Suppress every dream-motif path (beds, events, and manual audition)
         # throughout ceremony entrance, performance, and final disappearance.
         # Use block occupancy, not loudness or the final active state.
-        if not performances_finished and not guided_frozen:
+        if not performances_finished and not ambient_frozen:
             ambient_audio = self.dream_motif_3d.generate(
                 frame_count,
-                enabled=(modes.dream_motifs_enabled and not self.meditation.blocks_motifs),
+                enabled=(modes.dream_motifs_enabled and (not self.meditation.blocks_motifs or (self.guided.allow_ambients and not self.guided.allow_vocals))),
                 metabolism_activity=self.current_metabolism_activity,
             )
             if performance_gain is not None:
                 ambient_audio *= performance_gain[:, None]
-            ambient_audio *= (1.0 - guided_gate)[:, None]
+            ambient_audio *= (1.0 - ambient_gate)[:, None]
             stereo += ambient_audio
 
         # Already spatialized at the native Steam frame cadence above.
@@ -8634,7 +8658,7 @@ class ExportWorker(QThread):
         self.cooldown_start_minutes = cooldown_start_minutes
         self.cooldown_fade_minutes = cooldown_fade_minutes
         self.guided_config = guided_config
-        self.preserve_shuffle_bags = bool(preserve_shuffle_bags) and guided_config is None
+        self.preserve_shuffle_bags = bool(preserve_shuffle_bags)
         self._cancel_requested = threading.Event()
 
     def request_cancel(self) -> None:
@@ -8645,6 +8669,8 @@ class ExportWorker(QThread):
         checkpoint = None
         output_started = False
         audio_complete = False
+        tone_plan = None
+        tone_key = None
         try:
             if self.preserve_shuffle_bags:
                 checkpoint = ExportShuffleState()
@@ -8692,9 +8718,14 @@ class ExportWorker(QThread):
             if self.guided_config is not None:
                 mixer.guided_enabled = True
                 mixer.guided_mix = 1.0
+                import long_meditation as longtones
+                tone_key = longtones.state_key(self.guided_config['base_directory'], SCRIPT_DIRECTORY)
+                tone_state = checkpoint.data['bags'].get(tone_key) if checkpoint else None
                 prepared = prepare_events(self.guided_config["events"],
                                           self.guided_config["base_directory"], self.sample_rate,
-                                          self._cancel_requested, seed=seed_base)
+                                          self._cancel_requested, seed=seed_base,
+                                          total_seconds=self.duration_minutes*60, tone_state=tone_state)
+                tone_plan = next((e.audio for e in prepared if e.kind == 'long_tones'), None)
                 mixer.guided.start(prepared)
             output = Path(self.output_path)
             output.parent.mkdir(parents=True, exist_ok=True)
@@ -8767,7 +8798,7 @@ class ExportWorker(QThread):
                     export_log.write(f"Seed: {seed_base}\n")
                     if self.guided_config is not None:
                         export_log.write("Guided scenario: " + json.dumps(self.guided_config, ensure_ascii=False) + "\n")
-                        export_log.write("Guided export: starts scenario at zero; shuffle bags untouched; sleep cooldown bypassed.\n")
+                        export_log.write("Guided export: starts at zero; sleep cooldown bypassed. Preserve checkbox controls tone/ambient/ceremony bags; only successful exports commit.\n")
                     export_log.write("Deep bass: " + json.dumps(asdict(self.deep_bass_spec), sort_keys=True) + "\n")
                     export_log.write(
                         f"Cooldown: normal playback {self.cooldown_start_minutes} min; "
@@ -8898,6 +8929,8 @@ class ExportWorker(QThread):
             if checkpoint is not None:
                 if not cooldown.snapshot_captured:
                     checkpoint.capture_engines(motif_engine, meditation_engine)
+                if tone_plan is not None:
+                    checkpoint.data['bags'][tone_key] = tone_plan.state
                 try:
                     checkpoint.save(output)
                 except Exception as exc:
@@ -9038,15 +9071,16 @@ class ExportShuffleStatsWorker(QThread):
     ready = Signal(object)
     failed = Signal(str)
 
-    def __init__(self, style_directory, ambient_directory, parent=None):
+    def __init__(self, style_directory, ambient_directory, parent=None, tone_base=None, tone_manifest="tones/tones-manifest.json"):
         super().__init__(parent)
         self.style_directory = Path(style_directory)
         self.ambient_directory = Path(ambient_directory)
+        self.tone_base, self.tone_manifest = tone_base, tone_manifest
 
     def run(self):
         try:
             self.ready.emit(ExportShuffleState().statistics(
-                self.style_directory, self.ambient_directory))
+                self.style_directory, self.ambient_directory, self.tone_base, self.tone_manifest))
         except Exception as exc:
             self.failed.emit(str(exc))
 
@@ -9082,7 +9116,14 @@ class ExportShuffleStatsDialog(QDialog):
         self.buttons.accepted.connect(self.accept)
         self.buttons.setEnabled(False)
         layout.addWidget(self.buttons)
-        self.worker = ExportShuffleStatsWorker(style_directory, ambient_directory, self)
+        panel = getattr(parent,'guided_panel',None)
+        tone_base = panel.base if panel else None
+        tone_manifest = 'tones/tones-manifest.json'
+        if panel:
+            panel.commit()
+            for event in panel.document['scenarios'][panel.current_scenario]['events']:
+                if event['type']=='long_tones': tone_manifest=event['manifest']
+        self.worker = ExportShuffleStatsWorker(style_directory, ambient_directory, self, tone_base, tone_manifest)
         self.worker.ready.connect(self._show_statistics)
         self.worker.failed.connect(self._show_error)
         self.worker.finished.connect(lambda: self.buttons.setEnabled(True))
@@ -9090,6 +9131,7 @@ class ExportShuffleStatsDialog(QDialog):
 
     def _show_statistics(self, result):
         exhausted = []
+        self.table.setRowCount(len(result["rows"]))
         for row_index, row in enumerate(result["rows"]):
             counts = row["counts"]
             remaining = sum(pair[0] for pair in counts)
@@ -9097,6 +9139,8 @@ class ExportShuffleStatsDialog(QDialog):
             values = [row["category"].title(),
                       *(f"{left} / {count}" for left, count in counts),
                       f"{remaining} / {total}", str(row["cycle"])]
+            if row["category"].startswith("tones"):
+                values[1:4] = ["—", "—", "—"]
             for column, value in enumerate(values):
                 self.table.setItem(row_index, column, QTableWidgetItem(value))
             if total and not remaining:
@@ -9108,6 +9152,8 @@ class ExportShuffleStatsDialog(QDialog):
         message += "\nEach category refills only after all three priority tiers are exhausted."
         if exhausted:
             message += "\nExhausted (will refill on next selection): " + ", ".join(exhausted) + "."
+        message += result.get("tone_note", "")
+        message += "\nTones have one unranked bag; both ears count as one pair. Reset clears it too."
         self.status.setText(message)
 
     def _show_error(self, message):
@@ -13272,7 +13318,7 @@ class MainWindow(QMainWindow):
         QMessageBox.information(
             self, "Shuffle bags reset",
             "Saved export shuffle bags have been reset for all styles.\n\n"
-            "All eligible tracks are available again, starting with High priority. "
+            "All eligible tracks and tone pairs are available again. Rated tracks start with High priority. "
             "The next preserved export will save its new progress.")
 
     def _show_export_shuffle_statistics(self) -> None:

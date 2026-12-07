@@ -9,6 +9,7 @@ Tone loops and voice recordings are prepared on a worker, never in the callback.
 from __future__ import annotations
 
 import copy
+import long_meditation as longtones
 from audio_diagnostics import note as diagnostic_note, trace, asset, open_audio
 import json
 import math
@@ -80,6 +81,18 @@ VOICE = {
 }
 
 
+def long_scenario():
+    original = binaural_scenario()
+    # Preserve the lesson and first meditation; replace its closing farewell.
+    events = [dict(VOICE, voice="exertion-cooldown-voice-intro.mp3"),
+              copy.deepcopy(PHYSIOLOGY),
+              {"type": "pause", "duration_seconds": 20.0}]
+    # TODO: insert the guided breathwork section here when developed.
+    events += original["events"][:-3]
+    events += [{"type": "pause", "duration_seconds": 20.0}, dict(longtones.DEFAULTS)]
+    return {"name": "Long binaural meditation", "events": events}
+
+
 def example_document():
     return {
         "version": 1,
@@ -110,6 +123,8 @@ def validate_event(event):
     if not isinstance(event, dict):
         raise ValueError("Each event must be an object")
     kind = event.get("type")
+    if kind == "long_tones":
+        return longtones.validate(event)
     if kind == "tones":
         return validate_tones(event)
     defaults = VOICE if kind == "voice" else PHYSIOLOGY if kind == "physiology" else {}
@@ -174,6 +189,9 @@ def validate_document(document):
         if not isinstance(s.get("events"), list) or not s["events"]:
             raise ValueError(f"{s['name']}: events must be a nonempty list")
         s["events"] = [validate_event(e) for e in s["events"]]
+        longs = [i for i,e in enumerate(s["events"]) if e["type"] == "long_tones"]
+        if longs and longs != [len(s["events"])-1]:
+            raise ValueError("Long meditation must be the final event, once per scenario")
     if result.get("default_scenario", result["scenarios"][0]["name"]) not in names:
         raise ValueError("default_scenario is not a scenario name")
     return result
@@ -237,7 +255,7 @@ class PreparedEvent:
 
 
 @trace("GUIDED PREPARE")
-def prepare_events(events, base_directory, sample_rate, cancel=None, decoder=decode_audio, seed=0, source_indices=None):
+def prepare_events(events, base_directory, sample_rate, cancel=None, decoder=decode_audio, seed=0, source_indices=None, total_seconds=None, tone_state=None):
     """Call on loader/export worker, never GUI/audio callback. Reuses repeated clips."""
     diagnostic_note("GUIDED PREPARE REQUEST", base=str(base_directory), base_exists=Path(base_directory).is_dir(), rate=sample_rate, events=events)
     base_directory = project_path(base_directory)
@@ -262,7 +280,18 @@ def prepare_events(events, base_directory, sample_rate, cancel=None, decoder=dec
             raise InterruptedError("Cancelled")
         e = validate_event(event)
         e["_source_index"] = event_index if source_indices is None else source_indices[event_index]
-        if e["type"] == "voice":
+        if e["type"] == "long_tones":
+            if e['include_intro']:
+                intro = dict(VOICE, mantra=e['mantra'], voice=e['intro'],
+                             mantra_volume=e['mantra_volume'], voice_volume=e['intro_volume'])
+                result.extend(prepare_events([intro], base_directory, sample_rate, cancel, decoder, seed))
+            total = round((total_seconds if total_seconds is not None else e['preview_minutes']*60)*sample_rate)
+            frames = max(0, total-sum(item.frames for item in result))
+            if frames:
+                plan = longtones.prepare({k:v for k,v in e.items() if not k.startswith('_')},
+                    frames, sample_rate, base_directory, decoder, cancel, seed, tone_state)
+                result.append(PreparedEvent('long_tones',frames,e,plan,'Long binaural meditation'))
+        elif e["type"] == "voice":
             for key, pause in (("mantra", "pause_after_mantra_seconds"), ("voice", "pause_after_voice_seconds")):
                 if not e[key].strip():
                     continue  # No mantra and no mantra-related delay for speech-only events.
@@ -277,7 +306,7 @@ def prepare_events(events, base_directory, sample_rate, cancel=None, decoder=dec
                 audio = cache[path]
                 result.append(PreparedEvent(key, len(audio), e, audio, path.name))
                 if e[pause] > 0:
-                    result.append(PreparedEvent("pause", max(1, round(e[pause] * sample_rate)), {}, label="Quiet interval"))
+                    result.append(PreparedEvent("pause", max(1, round(e[pause] * sample_rate)), {"_source_index": e.get("_source_index")}, label="Quiet interval"))
         elif e["type"] == "tones":
             plan = prepare_tones(e, sample_rate, load)
             total_bytes += sum(wave.nbytes for wave in (plan.left, plan.right) if wave is not None)
@@ -328,6 +357,8 @@ class GuidedEngine:
         self.events = ()
         self.index = self.offset = self.elapsed = self.clock = 0
         self.stopping = None
+        self.skip_target = None
+        self.skip_attack = None
         self.status = "Ready"
         self.busy = False
         self.revision = 0
@@ -336,6 +367,7 @@ class GuidedEngine:
         self.brown_gain = np.ones(0, dtype=np.float32)
         self.tone_player = None
         self.active_tone_index = None
+        self.allow_ambients = self.allow_vocals = False
 
     def start(self, events):
         diagnostic_note("GUIDED START QUEUED", events=len(events), busy=self.busy)
@@ -344,6 +376,23 @@ class GuidedEngine:
     def stop(self, seconds=5.0):
         self.commands.put(("stop", max(0.1, float(seconds))))
 
+    def next_section(self):
+        """Interactive only: the export engine never receives this command."""
+        self.commands.put(("next", None))
+
+    def _next_target(self):
+        e = self.events[self.index]
+        if e.kind == "long_tones":
+            for passage in e.audio.passages:
+                if passage.start > self.offset:
+                    return self.index, passage.start
+        source = e.spec.get("_source_index")
+        target = self.index + 1
+        # A mantra, its pauses, and speech form one authored section.
+        while target < len(self.events) and source is not None and self.events[target].spec.get("_source_index") == source:
+            target += 1
+        return target, 0
+
     def set_heartbeat_volume(self, db):
         db = float(db)
         if not math.isfinite(db) or not -60 <= db <= 24:
@@ -351,10 +400,10 @@ class GuidedEngine:
         self.commands.put(("heart_volume", db))
 
     def set_tone_parameter(self, key, value, source_index):
-        if key not in LIVE_KEYS:
+        if key not in LIVE_KEYS and key not in longtones.LIVE:
             raise ValueError(f"{key} is not a live tone control")
         value = float(value)
-        lo, hi = TONE_LIMITS[key]
+        lo, hi = longtones.RANGES[key] if key in longtones.LIVE else TONE_LIMITS[key]
         if not math.isfinite(value) or not lo <= value <= hi:
             raise ValueError(f"{key} must be between {lo} and {hi}")
         self.commands.put(("tone_control", (key, value, source_index)))
@@ -380,6 +429,7 @@ class GuidedEngine:
                     continue
                 self.events, self.index, self.offset, self.elapsed = value, 0, 0, 0
                 self.stopping = None
+                self.skip_target = self.skip_attack = None
                 self.tone_player = None
                 self.active_tone_index = None
                 self.live_heart_db = None
@@ -396,7 +446,13 @@ class GuidedEngine:
                 if self.busy:
                     self.live_heart_db = value
                     self.journal.put((self.clock, "GUIDED_HEART_VOLUME", f"{value:.1f} dB"))
-            elif kind == "stop" and self.busy and self.stopping is None:
+            elif kind == "next" and self.busy and self.stopping is None:
+                self.skip_target = self._next_target()
+                self.stopping = [0, max(1, round(2.0 * self.sample_rate))]
+                self.journal.put((self.clock, "GUIDED_SKIP", "Fading to next section"))
+            elif kind == "stop" and self.busy:
+                self.skip_target = None
+                if self.stopping is not None: continue
                 self.stopping = [0, max(1, round(value * self.sample_rate))]
         out = np.zeros((count, 2), dtype=np.float32)
         self.brown_gain = np.ones(count, dtype=np.float32)
@@ -407,15 +463,19 @@ class GuidedEngine:
         breath_db = np.zeros(count, dtype=np.float32)
         self.heart_active = np.zeros(count, dtype=bool)
         self.heart_resets = np.zeros(count, dtype=bool)
+        self.allow_ambients = self.allow_vocals = False
         written = 0
         while written < count and self.busy:
             e = self.events[self.index]
             if self.offset == 0:
                 diagnostic_note("GUIDED EVENT RENDER", kind=e.kind, label=e.label, seconds=e.frames/self.sample_rate, spec=e.spec)
                 self.journal.put((self.clock + written, "GUIDED", e.label))
-                self.active_tone_index = e.spec.get("_source_index") if e.kind == "tones" else None
-                self.tone_player = TonePlayback(e.audio, e.spec, self.sample_rate) if e.kind == "tones" else None
+                self.active_tone_index = e.spec.get("_source_index") if e.kind in ("tones", "long_tones") else None
+                self.tone_player = (longtones.Playback(e.audio,e.spec,self.sample_rate) if e.kind == "long_tones" else TonePlayback(e.audio,e.spec,self.sample_rate) if e.kind == "tones" else None)
             n = min(count - written, e.frames - self.offset)
+            if self.stopping is not None:
+                n = min(n, max(0, self.stopping[1]-self.stopping[0]-written))
+                if n == 0: break
             sl = slice(written, written + n)
             positions = np.arange(self.offset, self.offset + n)
             if e.kind in ("mantra", "voice"):
@@ -429,6 +489,13 @@ class GuidedEngine:
                 envelope *= np.minimum(1, positions / edge)
                 envelope *= np.minimum(1, (e.frames - 1 - positions) / edge)
                 out[sl] = e.audio[self.offset:self.offset+n] * (gain * envelope[:, None])
+            elif e.kind == "long_tones":
+                self.allow_ambients = e.spec['allow_ambients']
+                self.allow_vocals = e.spec['allow_vocals']
+                out[sl], self.brown_gain[sl] = self.tone_player.render(self.offset,n)
+                for position, pair in self.tone_player.started:
+                    self.journal.put((self.clock+written+position-self.offset,'TONE_PASSAGE',pair))
+                self.tone_player.started.clear()
             elif e.kind == "tones":
                 out[sl], self.brown_gain[sl] = self.tone_player.render(self.offset, n)
                 for mark, message in ((e.audio.voice_start, "Fifth narration"),
@@ -460,7 +527,7 @@ class GuidedEngine:
             self.elapsed += n
             written += n
             self.status = f"{e.label} — {self.offset/self.sample_rate:.1f} / {e.frames/self.sample_rate:.1f}s"
-            if e.kind == "tones":
+            if e.kind in ("tones", "long_tones"):
                 last = self.tone_player.last
                 self.status += (f" | {last['phase']}; tones {last['tone_db']:.1f} dB; "
                                 f"brown {last['brown_db']:.1f} dB; "
@@ -477,6 +544,14 @@ class GuidedEngine:
                     self.events = ()
                     self.status = "Complete — ordinary brown noise continues"
                     self.journal.put((self.clock + written, "GUIDED", "Complete"))
+                if self.stopping is not None: break
+        if self.skip_attack is not None:
+            pos, length = self.skip_attack
+            attack = ease((pos + np.arange(count)) / length)
+            out *= attack[:, None]
+            weight *= attack
+            self.brown_gain = 1 + (self.brown_gain-1)*attack
+            self.skip_attack = None if pos+count >= length else [pos+count,length]
         if self.stopping is not None:
             pos, length = self.stopping
             release = 1 - ease((pos + np.arange(count)) / length)
@@ -486,9 +561,24 @@ class GuidedEngine:
             self.stopping[0] += count
             self.status = "Fading back to normal…"
             if self.stopping[0] >= length:
+                target = self.skip_target
+                self.skip_target = None
+                self.stopping = None
+                if target is not None and target[0] < len(self.events):
+                    self.index, self.offset = target
+                    e = self.events[self.index]
+                    self.elapsed = sum(x.frames for x in self.events[:self.index]) + self.offset
+                    self.busy = True
+                    self.tone_player = (longtones.Playback(e.audio,e.spec,self.sample_rate)
+                                        if e.kind == 'long_tones' else None)
+                    self.active_tone_index = e.spec.get('_source_index') if e.kind == 'long_tones' else None
+                    self.skip_attack = [0, self.sample_rate]
+                    self.status = "Starting next section…"
+                    self.journal.put((self.clock+count, 'GUIDED_SKIP', f'{e.label}, position {self.offset/self.sample_rate:.1f}s'))
+                    self.clock += count
+                    return out, weight, heart, breath, heart_db, breath_db
                 self.busy = False
                 self.events = ()
-                self.stopping = None
                 self.status = "Stopped — ordinary brown noise continues"
                 self.tone_player = None
                 self.active_tone_index = None
@@ -540,10 +630,18 @@ def create_panel(parent, mixer, start_audio, save_settings, float_control, saved
             added_tones = not any(s["name"] == "Binaural tone meditation" for s in self.document["scenarios"])
             if added_tones:
                 self.document["scenarios"].append(binaural_scenario())
+            added_long = not any(x['name']=='Long binaural meditation' for x in self.document['scenarios'])
+            if added_long: self.document['scenarios'].append(long_scenario())
+            for scenario in self.document['scenarios']:
+                if scenario['name'] == 'Long binaural meditation' and not any(e['type']=='physiology' for e in scenario['events']):
+                    cooldown = next((x for x in self.document['scenarios'] if x['name']=='Exertion cooldown'), None)
+                    prefix = copy.deepcopy(cooldown['events']) if cooldown else [dict(VOICE, voice='exertion-cooldown-voice-intro.mp3'), copy.deepcopy(PHYSIOLOGY)]
+                    while prefix and prefix[-1]['type']=='pause': prefix.pop()
+                    scenario['events'] = prefix + [{'type':'pause','duration_seconds':20.0}] + scenario['events']
             self.current_scenario = self.current_event = 0
             layout = QVBoxLayout(self)
             layout.setContentsMargins(0, 0, 0, 0)
-            self.enabled = QCheckBox("Guided meditation mode (pauses random ceremonies and ambients)")
+            self.enabled = QCheckBox("Guided / long meditation mode")
             self.enabled.setChecked(bool(self.saved.get("enabled", False)))
             mixer.guided_enabled = self.enabled.isChecked()
             mixer.guided_mix = float(mixer.guided_enabled)
@@ -570,7 +668,7 @@ def create_panel(parent, mixer, start_audio, save_settings, float_control, saved
             body.addLayout(row)
             self.scenario = QComboBox()
             self.scenario.addItems([s["name"] for s in self.document["scenarios"]])
-            index = self.scenario.findText("Binaural tone meditation" if added_tones else self.saved.get("scenario", self.document.get("default_scenario", "")))
+            index = self.scenario.findText("Long binaural meditation" if added_long else self.saved.get("scenario", self.document.get("default_scenario", "")))
             self.scenario.setCurrentIndex(max(0, index))
             self.current_scenario = self.scenario.currentIndex()
             body.addWidget(QLabel("Scenario (also used for export from its beginning):"))
@@ -689,6 +787,36 @@ def create_panel(parent, mixer, start_audio, save_settings, float_control, saved
             self.pause = float_control(minimum=.01, maximum=3600, value=30, step=.01,
                                        decimals=2, suffix=" s", on_change=lambda _: save_settings())
             body.addWidget(self.pause)
+            self.long_box = QGroupBox("Long binaural passages — fills remaining export time")
+            lf = QFormLayout(self.long_box)
+            self.long_files = {}
+            for k,title in [('manifest','Tone manifest'),('intro','Section introduction'),('mantra','Wordless cue')]:
+                w=QLineEdit(longtones.DEFAULTS[k]); w.editingFinished.connect(save_settings)
+                self.long_files[k]=w;lf.addRow(title,w)
+            self.long_checks = {}
+            for k,title in [('include_intro','Play mantra and spoken section introduction'),
+                            ('transition_mantra','Wordless mantra at each new passage'),
+                            ('allow_ambients','Allow ambient effects (uses main ambient enable)'),
+                            ('allow_vocals','Allow random vocal / instrument ceremonies')]:
+                w=QCheckBox(title);w.setChecked(longtones.DEFAULTS[k]);w.toggled.connect(lambda _:save_settings())
+                self.long_checks[k]=w;lf.addRow(w)
+            self.long_controls={}
+            titles={'passage_minutes':'Passage length','rest_minutes':'Brown-noise rest',
+                'fade_minutes':'Entrance / exit fade','level_db':'Tone level (LIVE)',
+                'brown_floor_db':'Minimum brown level (LIVE)', 'motion_depth':'Ear exchange depth (LIVE)',
+                'motion_minutes':'Ear exchange cycle','presence_depth_db':'Tone ebb depth (LIVE)',
+                'drift_minutes':'Tone ebb timescale','mantra_volume':'Mantra cue gain (LIVE)',
+                'intro_volume':'Spoken intro gain','preview_minutes':'Interactive total length'}
+            for k,(lo,hi) in longtones.RANGES.items():
+                suffix=' min' if k.endswith('minutes') else ' dB' if k.endswith('db') else ' ×'
+                step=.1 if k.endswith('minutes') else .5 if k.endswith('db') else .01
+                w=float_control(minimum=lo,maximum=hi,step=step,value=longtones.DEFAULTS[k],decimals=2,suffix=suffix,
+                    on_change=lambda value,key=k:self.long_changed(key,value))
+                self.long_controls[k]=w;lf.addRow(titles[k],w)
+            text=QLabel('Timing/files/checkboxes apply next run. Level, brown floor, movement depth, ebb depth and cue gain are LIVE. Export uses its duration, not interactive length. Brown floor is relative to your normal bed; -3 dB is a modest reduction.')
+            text.setWordWrap(True);lf.addRow(text);body.addWidget(self.long_box)
+            self.long_test=QPushButton('Test long passages now (skip all introductions)')
+            self.long_test.clicked.connect(lambda:self.run_test('long_now'));body.addWidget(self.long_test)
             self.actions = []
             for text, kind in (("Test selected voice", "voice"),
                                ("Test heartbeat + breath only", "physiology"),
@@ -699,6 +827,11 @@ def create_panel(parent, mixer, start_audio, save_settings, float_control, saved
             self.quick_tones = QPushButton("Test meditation now (skip teaching)")
             self.quick_tones.clicked.connect(lambda: self.run_test("tones_now"))
             body.addWidget(self.quick_tones)
+            self.next_button = QPushButton("Next section (gentle skip)")
+            self.next_button.setToolTip("Live testing only. Fade for two seconds, then skip to the next authored section or long tone passage.")
+            self.next_button.clicked.connect(self.skip_next)
+            body.addWidget(self.next_button)
+            self.next_button.setEnabled(False)
             self.stop_button = QPushButton("Stop guided sequence gently (5 seconds)")
             self.stop_button.clicked.connect(self.stop)
             body.addWidget(self.stop_button)
@@ -728,6 +861,11 @@ def create_panel(parent, mixer, start_audio, save_settings, float_control, saved
                 mixer.guided.set_heartbeat_volume(value)
             save_settings()
 
+        def long_changed(self,key,value):
+            if key in longtones.LIVE:
+                mixer.guided.set_tone_parameter(key,value,self.current_event)
+            save_settings()
+
         def tone_changed(self, key, value):
             if key in LIVE_KEYS:
                 mixer.guided.set_tone_parameter(key, value, self.current_event)
@@ -741,6 +879,10 @@ def create_panel(parent, mixer, start_audio, save_settings, float_control, saved
                 self.tone_files[key].setText(path); save_settings()
 
         def read_controls(self, kind):
+            if kind == 'long_tones':
+                return dict(type='long_tones', **{k:w.text().strip() for k,w in self.long_files.items()},
+                    **{k:w.isChecked() for k,w in self.long_checks.items()},
+                    **{k:w.spin.value() for k,w in self.long_controls.items()})
             if kind == "tones":
                 previous = self.document["scenarios"][self.current_scenario]["events"][self.current_event]
                 return {"type": "tones", "mode": self.tone_mode.currentText(),
@@ -771,11 +913,18 @@ def create_panel(parent, mixer, start_audio, save_settings, float_control, saved
         def show_event(self):
             e = self.document["scenarios"][self.current_scenario]["events"][self.current_event]
             kind = e["type"]
+            self.long_box.setVisible(kind == 'long_tones')
+            self.long_test.setVisible(kind == 'long_tones')
             self.voice_box.setVisible(kind == "voice")
             self.phys_box.setVisible(kind == "physiology")
             self.tone_box.setVisible(kind == "tones")
             self.pause.setVisible(kind == "pause")
-            if kind == "voice":
+            if kind == 'long_tones':
+                for k,w in self.long_files.items(): w.setText(e[k])
+                for k,w in self.long_checks.items():
+                    w.blockSignals(True);w.setChecked(e[k]);w.blockSignals(False)
+                for k,w in self.long_controls.items(): w.set_value(e[k],notify=False)
+            elif kind == "voice":
                 for k, c in self.files.items(): c.setText(e[k] or (VOICE["mantra"] if k == "mantra" else ""))
                 self.use_mantra.blockSignals(True); self.use_mantra.setChecked(bool(e["mantra"]))
                 self.use_mantra.blockSignals(False)
@@ -866,9 +1015,10 @@ def create_panel(parent, mixer, start_audio, save_settings, float_control, saved
                 import os
                 for s in d["scenarios"]:
                     for e in s["events"]:
-                        if e["type"] in ("voice", "physiology", "tones"):
+                        if e["type"] in ("voice", "physiology", "tones", "long_tones"):
                             keys = ({"voice": ("mantra", "voice"), "physiology": ("breath_audio",),
-                                     "tones": ("left_audio", "right_audio", "voice")})[e["type"]]
+                                     "tones": ("left_audio", "right_audio", "voice"),
+                                     "long_tones": ("manifest", "intro", "mantra")})[e["type"]]
                             for k in keys:
                                 if not e[k].strip(): continue
                                 absolute = audio_path(self.base, e[k])
@@ -888,7 +1038,8 @@ def create_panel(parent, mixer, start_audio, save_settings, float_control, saved
             try:
                 self.commit()
                 events = (self.document["scenarios"][self.current_scenario]["events"]
-                          if kind == "scenario" else [self.read_controls("tones" if kind == "tones_now" else kind)])
+                          if kind == "scenario" else [self.read_controls("long_tones" if kind == "long_now" else "tones" if kind == "tones_now" else kind)])
+                if kind == "long_now": events = [dict(events[0],include_intro=False)]
                 if kind == "tones_now":
                     events = [dict(events[0], mode="meditation", voice="",
                                    preview_seconds=0.0, pause_after_voice_seconds=0.0)]
@@ -925,6 +1076,10 @@ def create_panel(parent, mixer, start_audio, save_settings, float_control, saved
             self.load_error = message
             self.status.setText(message)
 
+        def skip_next(self):
+            if self.loading or getattr(parent, 'export_worker', None) is not None: return
+            mixer.guided.next_section()
+
         def stop(self):
             self.load_cancelled = True
             if self.loader is not None:
@@ -944,6 +1099,9 @@ def create_panel(parent, mixer, start_audio, save_settings, float_control, saved
             busy = self.loading or mixer.guided.busy or self.requested
             for b in self.actions: b.setEnabled(not busy)
             self.quick_tones.setEnabled(not busy)
+            self.long_test.setEnabled(not busy)
+            self.next_button.setEnabled(mixer.guided.busy and not self.loading and mixer.guided.stopping is None
+                                        and getattr(parent,'export_worker',None) is None)
             self.scenario.setEnabled(not busy)
 
         def shutdown(self):

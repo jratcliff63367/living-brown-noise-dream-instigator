@@ -1,79 +1,2746 @@
 {
+  "schema_version": 2,
   "sample_rate": 48000,
-  "duration_seconds": 60.426,
   "format": "mono IEEE float32 WAV",
   "gain_db": 0.0,
-  "am_depth": 0.0,
-  "noise": false,
-  "slow_phase_coefficients": [
-    [
-      0.1952607673,
-      -0.7361059207
+  "baseline_peak_amplitude": 0.1,
+  "reference_am_depth": 0.0,
+  "sources": {
+    "historical": "https://github.com/jave/sbagen-alsa/blob/master/focus.txt",
+    "literal": "https://github.com/jave/sbagen-alsa/blob/master/focus.txt",
+    "newer": "https://consens-us.nl/hemisync/",
+    "observed": "https://thetonegenerator.com/gateway-wave-series",
+    "reference": "Local analysis of user-supplied reference.mp3; analytical approximation."
+  },
+  "scope": "Complete inventory from the discussion, not an exhaustive verified specification of every Gateway recording.",
+  "reference_model": {
+    "slow_phase_coefficients": [
+      [
+        0.1952607673,
+        -0.7361059207
+      ],
+      [
+        -0.0136218137,
+        0.0912082472
+      ],
+      [
+        -0.1727958563,
+        -0.3360544753
+      ],
+      [
+        -0.1183011719,
+        -0.0458812645
+      ],
+      [
+        0.0339980305,
+        -0.0126058909
+      ],
+      [
+        -0.1876510207,
+        -0.0681995538
+      ]
     ],
-    [
-      -0.0136218137,
-      0.0912082472
-    ],
-    [
-      -0.1727958563,
-      -0.3360544753
-    ],
-    [
-      -0.1183011719,
-      -0.0458812645
-    ],
-    [
-      0.0339980305,
-      -0.0126058909
-    ],
-    [
-      -0.1876510207,
-      -0.0681995538
+    "wobble_phase_depth": 0.1130110774,
+    "wobble_phase_offset": 1.019,
+    "profiles": [
+      {
+        "filename": "left-ear-tone-01.wav",
+        "measured_hz": 298.81169921962345,
+        "amplitude": 0.0916029,
+        "harmonics": [
+          [
+            0.0490323,
+            2.176
+          ],
+          [
+            0.0237274,
+            1.527
+          ]
+        ]
+      },
+      {
+        "filename": "right-ear-tone-01.wav",
+        "measured_hz": 302.6678822289334,
+        "amplitude": 0.1049952,
+        "harmonics": [
+          [
+            0.0187247,
+            -2.08
+          ],
+          [
+            0.003803,
+            -1.798
+          ]
+        ]
+      }
     ]
+  },
+  "pairs": [
+    {
+      "left_hz": 49.875,
+      "right_hz": 50.125,
+      "beat_hz": 0.25,
+      "signed_beat_hz": 0.25,
+      "reports": [
+        {
+          "family": "historical",
+          "source": "https://github.com/jave/sbagen-alsa/blob/master/focus.txt",
+          "center_hz": 50,
+          "signed_beat_hz": 0.25
+        }
+      ],
+      "model": "pure_sine",
+      "id": "historical_L-49.875Hz_R-50.125Hz_beat-0.25Hz",
+      "actual_left_hz": 49.875,
+      "actual_right_hz": 50.125,
+      "actual_beat_hz": 0.25,
+      "duration_seconds": 64.0,
+      "left": {
+        "filename": "left-ear_historical_L-49.875Hz_R-50.125Hz_beat-0.25Hz.wav",
+        "frames": 3072000,
+        "peak": 0.10000000149011612,
+        "rms": 0.07071067809696402,
+        "sha256": "f4b3e284835d366b4a780047be940375ab072762e3d0cde8e08b523ace29ed7d"
+      },
+      "right": {
+        "filename": "right-ear_historical_L-49.875Hz_R-50.125Hz_beat-0.25Hz.wav",
+        "frames": 3072000,
+        "peak": 0.10000000149011612,
+        "rms": 0.07071067811677333,
+        "sha256": "b691c8d8c9fd0209cf12a8995f8473462eb86b5e9fbbbf8a8d51679284aba177"
+      }
+    },
+    {
+      "left_hz": 49.625,
+      "right_hz": 50.375,
+      "beat_hz": 0.75,
+      "signed_beat_hz": 0.75,
+      "reports": [
+        {
+          "family": "historical",
+          "source": "https://github.com/jave/sbagen-alsa/blob/master/focus.txt",
+          "center_hz": 50,
+          "signed_beat_hz": 0.75
+        }
+      ],
+      "model": "pure_sine",
+      "id": "historical_L-49.625Hz_R-50.375Hz_beat-0.75Hz",
+      "actual_left_hz": 49.625,
+      "actual_right_hz": 50.375,
+      "actual_beat_hz": 0.75,
+      "duration_seconds": 64.0,
+      "left": {
+        "filename": "left-ear_historical_L-49.625Hz_R-50.375Hz_beat-0.75Hz.wav",
+        "frames": 3072000,
+        "peak": 0.10000000149011612,
+        "rms": 0.07071067811680698,
+        "sha256": "606644344be816b147a20dcaaa66229d01920d487bb20536b2b3e34ce6bd55b8"
+      },
+      "right": {
+        "filename": "right-ear_historical_L-49.625Hz_R-50.375Hz_beat-0.75Hz.wav",
+        "frames": 3072000,
+        "peak": 0.10000000149011612,
+        "rms": 0.07071067811676272,
+        "sha256": "d8bad0d6c781a2e136352d13e549ab545bc920f1ed056662dedc0cb8df086454"
+      }
+    },
+    {
+      "left_hz": 49.6,
+      "right_hz": 50.4,
+      "beat_hz": 0.8,
+      "signed_beat_hz": 0.8,
+      "reports": [
+        {
+          "family": "historical",
+          "source": "https://github.com/jave/sbagen-alsa/blob/master/focus.txt",
+          "center_hz": 50,
+          "signed_beat_hz": 0.8
+        }
+      ],
+      "model": "pure_sine",
+      "id": "historical_L-49.6Hz_R-50.4Hz_beat-0.8Hz",
+      "actual_left_hz": 49.6,
+      "actual_right_hz": 50.4,
+      "actual_beat_hz": 0.7999999999999972,
+      "duration_seconds": 60.0,
+      "left": {
+        "filename": "left-ear_historical_L-49.6Hz_R-50.4Hz_beat-0.8Hz.wav",
+        "frames": 2880000,
+        "peak": 0.10000000149011612,
+        "rms": 0.07071067812924406,
+        "sha256": "69cbd2d69d8cf715a3e622a55876d789ca71bb190454c6a4fdf120abb9137e03"
+      },
+      "right": {
+        "filename": "right-ear_historical_L-49.6Hz_R-50.4Hz_beat-0.8Hz.wav",
+        "frames": 2880000,
+        "peak": 0.10000000149011612,
+        "rms": 0.07071067811136203,
+        "sha256": "5c695c1862e41b4974e6116bd6f75c93efb214b290580d37dfd7e3418be731dd"
+      }
+    },
+    {
+      "left_hz": 49.4,
+      "right_hz": 50.6,
+      "beat_hz": 1.2,
+      "signed_beat_hz": 1.2,
+      "reports": [
+        {
+          "family": "historical",
+          "source": "https://github.com/jave/sbagen-alsa/blob/master/focus.txt",
+          "center_hz": 50,
+          "signed_beat_hz": 1.2
+        }
+      ],
+      "model": "pure_sine",
+      "id": "historical_L-49.4Hz_R-50.6Hz_beat-1.2Hz",
+      "actual_left_hz": 49.4,
+      "actual_right_hz": 50.6,
+      "actual_beat_hz": 1.2000000000000028,
+      "duration_seconds": 60.0,
+      "left": {
+        "filename": "left-ear_historical_L-49.4Hz_R-50.6Hz_beat-1.2Hz.wav",
+        "frames": 2880000,
+        "peak": 0.10000000149011612,
+        "rms": 0.07071067813269911,
+        "sha256": "ad63b2237cc13791827736ff248cfa973c39ad7a3468dc09c97ecd356941aeef"
+      },
+      "right": {
+        "filename": "right-ear_historical_L-49.4Hz_R-50.6Hz_beat-1.2Hz.wav",
+        "frames": 2880000,
+        "peak": 0.10000000149011612,
+        "rms": 0.07071067813270153,
+        "sha256": "3a802a355b4398b061707da9374d7e0b1f5b48a45000ee216c1811861a3c7b26"
+      }
+    },
+    {
+      "left_hz": 58.4,
+      "right_hz": 59.6,
+      "beat_hz": 1.2,
+      "signed_beat_hz": 1.2,
+      "reports": [
+        {
+          "family": "historical",
+          "source": "https://github.com/jave/sbagen-alsa/blob/master/focus.txt",
+          "center_hz": 59,
+          "signed_beat_hz": 1.2
+        }
+      ],
+      "model": "pure_sine",
+      "id": "historical_L-58.4Hz_R-59.6Hz_beat-1.2Hz",
+      "actual_left_hz": 58.4,
+      "actual_right_hz": 59.6,
+      "actual_beat_hz": 1.2000000000000028,
+      "duration_seconds": 60.0,
+      "left": {
+        "filename": "left-ear_historical_L-58.4Hz_R-59.6Hz_beat-1.2Hz.wav",
+        "frames": 2880000,
+        "peak": 0.10000000149011612,
+        "rms": 0.07071067811733903,
+        "sha256": "a52b30c63b0be3e5a80f587ed77c12d81e934ec2a176184c79ec82d6ba74a3f2"
+      },
+      "right": {
+        "filename": "right-ear_historical_L-58.4Hz_R-59.6Hz_beat-1.2Hz.wav",
+        "frames": 2880000,
+        "peak": 0.10000000149011612,
+        "rms": 0.07071067810368027,
+        "sha256": "e24fa6ffcb02071c48a561458c2495b1a07792176ab05f01dc0b6411a43364b4"
+      }
+    },
+    {
+      "left_hz": 99.35,
+      "right_hz": 100.65,
+      "beat_hz": 1.3,
+      "signed_beat_hz": 1.3,
+      "reports": [
+        {
+          "family": "historical",
+          "source": "https://github.com/jave/sbagen-alsa/blob/master/focus.txt",
+          "center_hz": 100,
+          "signed_beat_hz": 1.3
+        }
+      ],
+      "model": "pure_sine",
+      "id": "historical_L-99.35Hz_R-100.65Hz_beat-1.3Hz",
+      "actual_left_hz": 99.35,
+      "actual_right_hz": 100.65,
+      "actual_beat_hz": 1.3000000000000114,
+      "duration_seconds": 60.0,
+      "left": {
+        "filename": "left-ear_historical_L-99.35Hz_R-100.65Hz_beat-1.3Hz.wav",
+        "frames": 2880000,
+        "peak": 0.10000000149011612,
+        "rms": 0.07071067812235406,
+        "sha256": "2fe0d0bad07c7596fd2cb7e2b4f55631ef51c435fe23141c022fc3a90f78bfaa"
+      },
+      "right": {
+        "filename": "right-ear_historical_L-99.35Hz_R-100.65Hz_beat-1.3Hz.wav",
+        "frames": 2880000,
+        "peak": 0.10000000149011612,
+        "rms": 0.07071067811115353,
+        "sha256": "ef5aaf20c4c83b0ebcbcbc3ab31382a997aed68763b596ba108d5ceb3f1bc5ec"
+      }
+    },
+    {
+      "left_hz": 99.25,
+      "right_hz": 100.75,
+      "beat_hz": 1.5,
+      "signed_beat_hz": 1.5,
+      "reports": [
+        {
+          "family": "historical",
+          "source": "https://github.com/jave/sbagen-alsa/blob/master/focus.txt",
+          "center_hz": 100,
+          "signed_beat_hz": 1.5
+        }
+      ],
+      "model": "pure_sine",
+      "id": "historical_L-99.25Hz_R-100.75Hz_beat-1.5Hz",
+      "actual_left_hz": 99.25,
+      "actual_right_hz": 100.75,
+      "actual_beat_hz": 1.5,
+      "duration_seconds": 60.0,
+      "left": {
+        "filename": "left-ear_historical_L-99.25Hz_R-100.75Hz_beat-1.5Hz.wav",
+        "frames": 2880000,
+        "peak": 0.10000000149011612,
+        "rms": 0.07071067810777192,
+        "sha256": "eb520943e8adf255ed330b47a92eef4acb1eae5682e65837423e2ba47f582d38"
+      },
+      "right": {
+        "filename": "right-ear_historical_L-99.25Hz_R-100.75Hz_beat-1.5Hz.wav",
+        "frames": 2880000,
+        "peak": 0.10000000149011612,
+        "rms": 0.07071067810776206,
+        "sha256": "be4ad9a74795ae035a53fc2cd6c6206489ba080c89cac08832b99f71ef03bd21"
+      }
+    },
+    {
+      "left_hz": 98.0,
+      "right_hz": 102.0,
+      "beat_hz": 4.0,
+      "signed_beat_hz": 4.0,
+      "reports": [
+        {
+          "family": "historical",
+          "source": "https://github.com/jave/sbagen-alsa/blob/master/focus.txt",
+          "center_hz": 100,
+          "signed_beat_hz": 4
+        }
+      ],
+      "model": "pure_sine",
+      "id": "historical_L-98Hz_R-102Hz_beat-4Hz",
+      "actual_left_hz": 98.0,
+      "actual_right_hz": 102.0,
+      "actual_beat_hz": 4.0,
+      "duration_seconds": 60.0,
+      "left": {
+        "filename": "left-ear_historical_L-98Hz_R-102Hz_beat-4Hz.wav",
+        "frames": 2880000,
+        "peak": 0.10000000149011612,
+        "rms": 0.07071067811380041,
+        "sha256": "ccbb5b2374b420380c4a9ff05565c99b68c4ad1401dc7647779169a8ea0416f8"
+      },
+      "right": {
+        "filename": "right-ear_historical_L-98Hz_R-102Hz_beat-4Hz.wav",
+        "frames": 2880000,
+        "peak": 0.10000000149011612,
+        "rms": 0.07071067810370855,
+        "sha256": "e60738647f7ba5e044790d3bec51eee0356c959ac04bdc199d019c3e7345767a"
+      }
+    },
+    {
+      "left_hz": 109.35,
+      "right_hz": 110.65,
+      "beat_hz": 1.3,
+      "signed_beat_hz": 1.3,
+      "reports": [
+        {
+          "family": "historical",
+          "source": "https://github.com/jave/sbagen-alsa/blob/master/focus.txt",
+          "center_hz": 110,
+          "signed_beat_hz": 1.3
+        }
+      ],
+      "model": "pure_sine",
+      "id": "historical_L-109.35Hz_R-110.65Hz_beat-1.3Hz",
+      "actual_left_hz": 109.35,
+      "actual_right_hz": 110.65,
+      "actual_beat_hz": 1.3000000000000114,
+      "duration_seconds": 60.0,
+      "left": {
+        "filename": "left-ear_historical_L-109.35Hz_R-110.65Hz_beat-1.3Hz.wav",
+        "frames": 2880000,
+        "peak": 0.10000000149011612,
+        "rms": 0.07071067811114991,
+        "sha256": "6cfdea2cf4b447464e48a2483fcb0b4d7deb7744c888e43542f67175da5d2df3"
+      },
+      "right": {
+        "filename": "right-ear_historical_L-109.35Hz_R-110.65Hz_beat-1.3Hz.wav",
+        "frames": 2880000,
+        "peak": 0.10000000149011612,
+        "rms": 0.07071067812235433,
+        "sha256": "13bf7bf12b56a6de7739faa3c0a26861ba2d669448d93c8c21f7f86ce0b19d60"
+      }
+    },
+    {
+      "left_hz": 199.25,
+      "right_hz": 200.75,
+      "beat_hz": 1.5,
+      "signed_beat_hz": 1.5,
+      "reports": [
+        {
+          "family": "historical",
+          "source": "https://github.com/jave/sbagen-alsa/blob/master/focus.txt",
+          "center_hz": 200,
+          "signed_beat_hz": 1.5
+        }
+      ],
+      "model": "pure_sine",
+      "id": "historical_L-199.25Hz_R-200.75Hz_beat-1.5Hz",
+      "actual_left_hz": 199.25,
+      "actual_right_hz": 200.75,
+      "actual_beat_hz": 1.5,
+      "duration_seconds": 60.0,
+      "left": {
+        "filename": "left-ear_historical_L-199.25Hz_R-200.75Hz_beat-1.5Hz.wav",
+        "frames": 2880000,
+        "peak": 0.10000000149011612,
+        "rms": 0.07071067810777773,
+        "sha256": "2008b5ba11cf896c373b5e4e6f673d385b371460fce3f7a61944f0d24fee650f"
+      },
+      "right": {
+        "filename": "right-ear_historical_L-199.25Hz_R-200.75Hz_beat-1.5Hz.wav",
+        "frames": 2880000,
+        "peak": 0.10000000149011612,
+        "rms": 0.07071067810778468,
+        "sha256": "cb17b517bf86dccffd9ea4532e03c6ed600fa0fe1d58357c65236a079b4026e5"
+      }
+    },
+    {
+      "left_hz": 198.0,
+      "right_hz": 202.0,
+      "beat_hz": 4.0,
+      "signed_beat_hz": 4.0,
+      "reports": [
+        {
+          "family": "historical",
+          "source": "https://github.com/jave/sbagen-alsa/blob/master/focus.txt",
+          "center_hz": 200,
+          "signed_beat_hz": 4
+        }
+      ],
+      "model": "pure_sine",
+      "id": "historical_L-198Hz_R-202Hz_beat-4Hz",
+      "actual_left_hz": 198.0,
+      "actual_right_hz": 202.0,
+      "actual_beat_hz": 4.0,
+      "duration_seconds": 60.0,
+      "left": {
+        "filename": "left-ear_historical_L-198Hz_R-202Hz_beat-4Hz.wav",
+        "frames": 2880000,
+        "peak": 0.10000000149011612,
+        "rms": 0.07071067810372718,
+        "sha256": "df55ee3df22661c21dcee39e96464a623e42d42912a0d359efb436ffe36c36a8"
+      },
+      "right": {
+        "filename": "right-ear_historical_L-198Hz_R-202Hz_beat-4Hz.wav",
+        "frames": 2880000,
+        "peak": 0.10000000149011612,
+        "rms": 0.07071067811380294,
+        "sha256": "6addf66603b82e23da02ae597cb56c100e87b59bbda8a816d49bf7243c9a1da3"
+      }
+    },
+    {
+      "left_hz": 248.0,
+      "right_hz": 252.0,
+      "beat_hz": 4.0,
+      "signed_beat_hz": 4.0,
+      "reports": [
+        {
+          "family": "historical",
+          "source": "https://github.com/jave/sbagen-alsa/blob/master/focus.txt",
+          "center_hz": 250,
+          "signed_beat_hz": 4
+        }
+      ],
+      "model": "pure_sine",
+      "id": "historical_L-248Hz_R-252Hz_beat-4Hz",
+      "actual_left_hz": 248.0,
+      "actual_right_hz": 252.0,
+      "actual_beat_hz": 4.0,
+      "duration_seconds": 60.0,
+      "left": {
+        "filename": "left-ear_historical_L-248Hz_R-252Hz_beat-4Hz.wav",
+        "frames": 2880000,
+        "peak": 0.10000000149011612,
+        "rms": 0.07071067817696346,
+        "sha256": "e4a398b57a0a6731cd2bd1fdbcb292105b3c52b57b460c654d85f54a1e68641c"
+      },
+      "right": {
+        "filename": "right-ear_historical_L-248Hz_R-252Hz_beat-4Hz.wav",
+        "frames": 2880000,
+        "peak": 0.10000000149011612,
+        "rms": 0.07071067818825767,
+        "sha256": "8892bdc7b2938981c6623a141cff6b53c5c2fb214b282e2afd30ca0ffc6e1c33"
+      }
+    },
+    {
+      "left_hz": 247.3,
+      "right_hz": 252.7,
+      "beat_hz": 5.4,
+      "signed_beat_hz": 5.4,
+      "reports": [
+        {
+          "family": "historical",
+          "source": "https://github.com/jave/sbagen-alsa/blob/master/focus.txt",
+          "center_hz": 250,
+          "signed_beat_hz": 5.4
+        }
+      ],
+      "model": "pure_sine",
+      "id": "historical_L-247.3Hz_R-252.7Hz_beat-5.4Hz",
+      "actual_left_hz": 247.3,
+      "actual_right_hz": 252.7,
+      "actual_beat_hz": 5.399999999999977,
+      "duration_seconds": 60.0,
+      "left": {
+        "filename": "left-ear_historical_L-247.3Hz_R-252.7Hz_beat-5.4Hz.wav",
+        "frames": 2880000,
+        "peak": 0.10000000149011612,
+        "rms": 0.07071067812142642,
+        "sha256": "080ab3ff289d60953a2a643c203ec3e78df57ee519765cb41aa15ae0325f187f"
+      },
+      "right": {
+        "filename": "right-ear_historical_L-247.3Hz_R-252.7Hz_beat-5.4Hz.wav",
+        "frames": 2880000,
+        "peak": 0.10000000149011612,
+        "rms": 0.07071067812141339,
+        "sha256": "28f883ce2ed4d961be53691cbdad939255692b5c8f0c683e0ec821651b5da99c"
+      }
+    },
+    {
+      "left_hz": 286.2,
+      "right_hz": 289.8,
+      "beat_hz": 3.6,
+      "signed_beat_hz": 3.6,
+      "reports": [
+        {
+          "family": "historical",
+          "source": "https://github.com/jave/sbagen-alsa/blob/master/focus.txt",
+          "center_hz": 288,
+          "signed_beat_hz": 3.6
+        }
+      ],
+      "model": "pure_sine",
+      "id": "historical_L-286.2Hz_R-289.8Hz_beat-3.6Hz",
+      "actual_left_hz": 286.2,
+      "actual_right_hz": 289.8,
+      "actual_beat_hz": 3.6000000000000227,
+      "duration_seconds": 60.0,
+      "left": {
+        "filename": "left-ear_historical_L-286.2Hz_R-289.8Hz_beat-3.6Hz.wav",
+        "frames": 2880000,
+        "peak": 0.10000000149011612,
+        "rms": 0.07071067811584313,
+        "sha256": "ee5465dc8a2280768ef53c70da54928322c7443f3fa8ab7062f9dfa46445738e"
+      },
+      "right": {
+        "filename": "right-ear_historical_L-286.2Hz_R-289.8Hz_beat-3.6Hz.wav",
+        "frames": 2880000,
+        "peak": 0.10000000149011612,
+        "rms": 0.07071067811584086,
+        "sha256": "3f624c328936d000effb37cb1954d0a0c0012b79adf01ae374c074f02ce1ba0c"
+      }
+    },
+    {
+      "left_hz": 286.15,
+      "right_hz": 289.85,
+      "beat_hz": 3.7,
+      "signed_beat_hz": 3.7,
+      "reports": [
+        {
+          "family": "historical",
+          "source": "https://github.com/jave/sbagen-alsa/blob/master/focus.txt",
+          "center_hz": 288,
+          "signed_beat_hz": 3.7
+        }
+      ],
+      "model": "pure_sine",
+      "id": "historical_L-286.15Hz_R-289.85Hz_beat-3.7Hz",
+      "actual_left_hz": 286.15,
+      "actual_right_hz": 289.85,
+      "actual_beat_hz": 3.7000000000000455,
+      "duration_seconds": 60.0,
+      "left": {
+        "filename": "left-ear_historical_L-286.15Hz_R-289.85Hz_beat-3.7Hz.wav",
+        "frames": 2880000,
+        "peak": 0.10000000149011612,
+        "rms": 0.07071067812233896,
+        "sha256": "9eb902ea4c26b1f33d3342ad0d7054771c55252a6ac55883c17e554cd120f131"
+      },
+      "right": {
+        "filename": "right-ear_historical_L-286.15Hz_R-289.85Hz_beat-3.7Hz.wav",
+        "frames": 2880000,
+        "peak": 0.10000000149011612,
+        "rms": 0.07071067812236519,
+        "sha256": "9a9bafa0d74d43dd6774d7dcf1494ac56f0899eca8ac55b952540fe66a4b173c"
+      }
+    },
+    {
+      "left_hz": 298.0,
+      "right_hz": 302.0,
+      "beat_hz": 4.0,
+      "signed_beat_hz": 4.0,
+      "reports": [
+        {
+          "family": "historical",
+          "source": "https://github.com/jave/sbagen-alsa/blob/master/focus.txt",
+          "center_hz": 300,
+          "signed_beat_hz": 4
+        }
+      ],
+      "model": "pure_sine",
+      "id": "historical_L-298Hz_R-302Hz_beat-4Hz",
+      "actual_left_hz": 298.0,
+      "actual_right_hz": 302.0,
+      "actual_beat_hz": 4.0,
+      "duration_seconds": 60.0,
+      "left": {
+        "filename": "left-ear_historical_L-298Hz_R-302Hz_beat-4Hz.wav",
+        "frames": 2880000,
+        "peak": 0.10000000149011612,
+        "rms": 0.07071067811378247,
+        "sha256": "f0507ec103d0460e589112928ec0e7b22934fcf3edd36dab71ac1e06196cc44b"
+      },
+      "right": {
+        "filename": "right-ear_historical_L-298Hz_R-302Hz_beat-4Hz.wav",
+        "frames": 2880000,
+        "peak": 0.10000000149011612,
+        "rms": 0.0707106781137724,
+        "sha256": "490505c6f66292d8bf593a94c9619eddf5ac81b9beaa3ac4e3dd0903401bddb9"
+      }
+    },
+    {
+      "left_hz": 297.3,
+      "right_hz": 302.7,
+      "beat_hz": 5.4,
+      "signed_beat_hz": 5.4,
+      "reports": [
+        {
+          "family": "historical",
+          "source": "https://github.com/jave/sbagen-alsa/blob/master/focus.txt",
+          "center_hz": 300,
+          "signed_beat_hz": 5.4
+        }
+      ],
+      "model": "pure_sine",
+      "id": "historical_L-297.3Hz_R-302.7Hz_beat-5.4Hz",
+      "actual_left_hz": 297.3,
+      "actual_right_hz": 302.7,
+      "actual_beat_hz": 5.399999999999977,
+      "duration_seconds": 60.0,
+      "left": {
+        "filename": "left-ear_historical_L-297.3Hz_R-302.7Hz_beat-5.4Hz.wav",
+        "frames": 2880000,
+        "peak": 0.10000000149011612,
+        "rms": 0.07071067811252107,
+        "sha256": "06e7ee5df933b59b9e1578e4ad11bfb517bd041ae8e60687a13e3a244268266e"
+      },
+      "right": {
+        "filename": "right-ear_historical_L-297.3Hz_R-302.7Hz_beat-5.4Hz.wav",
+        "frames": 2880000,
+        "peak": 0.10000000149011612,
+        "rms": 0.07071067811257006,
+        "sha256": "1d0b976f7b305e51eb8f440fb37538ea91303e771aa12eba55d7d9b4b1cb037c"
+      }
+    },
+    {
+      "left_hz": 398.05,
+      "right_hz": 401.95,
+      "beat_hz": 3.9,
+      "signed_beat_hz": 3.9,
+      "reports": [
+        {
+          "family": "historical",
+          "source": "https://github.com/jave/sbagen-alsa/blob/master/focus.txt",
+          "center_hz": 400,
+          "signed_beat_hz": 3.9
+        }
+      ],
+      "model": "pure_sine",
+      "id": "historical_L-398.05Hz_R-401.95Hz_beat-3.9Hz",
+      "actual_left_hz": 398.05,
+      "actual_right_hz": 401.95,
+      "actual_beat_hz": 3.8999999999999773,
+      "duration_seconds": 60.0,
+      "left": {
+        "filename": "left-ear_historical_L-398.05Hz_R-401.95Hz_beat-3.9Hz.wav",
+        "frames": 2880000,
+        "peak": 0.10000000149011612,
+        "rms": 0.07071067812236549,
+        "sha256": "889fdcf21f14e31520b395b7bb60d6385411dd49714374338e104f16e02b6fe7"
+      },
+      "right": {
+        "filename": "right-ear_historical_L-398.05Hz_R-401.95Hz_beat-3.9Hz.wav",
+        "frames": 2880000,
+        "peak": 0.10000000149011612,
+        "rms": 0.07071067812236259,
+        "sha256": "eeea72107bf0f3985ad4cbf3fe24a6342f7268ca784660cf10b36f79c668797c"
+      }
+    },
+    {
+      "left_hz": 398.0,
+      "right_hz": 402.0,
+      "beat_hz": 4.0,
+      "signed_beat_hz": 4.0,
+      "reports": [
+        {
+          "family": "historical",
+          "source": "https://github.com/jave/sbagen-alsa/blob/master/focus.txt",
+          "center_hz": 400,
+          "signed_beat_hz": 4
+        }
+      ],
+      "model": "pure_sine",
+      "id": "historical_L-398Hz_R-402Hz_beat-4Hz",
+      "actual_left_hz": 398.0,
+      "actual_right_hz": 402.0,
+      "actual_beat_hz": 4.0,
+      "duration_seconds": 60.0,
+      "left": {
+        "filename": "left-ear_historical_L-398Hz_R-402Hz_beat-4Hz.wav",
+        "frames": 2880000,
+        "peak": 0.10000000149011612,
+        "rms": 0.07071067811378676,
+        "sha256": "0a2b6e41849abae4b61dddc3bc9f2c4921faefb9a5ebede2e014212a8024aa21"
+      },
+      "right": {
+        "filename": "right-ear_historical_L-398Hz_R-402Hz_beat-4Hz.wav",
+        "frames": 2880000,
+        "peak": 0.10000000149011612,
+        "rms": 0.07071067810325221,
+        "sha256": "3a770e3da33324aaf04ae91c74c7ca9db13b47be9e1344846a8bb14e85bc5c6e"
+      }
+    },
+    {
+      "left_hz": 395.0,
+      "right_hz": 405.0,
+      "beat_hz": 10.0,
+      "signed_beat_hz": 10.0,
+      "reports": [
+        {
+          "family": "historical",
+          "source": "https://github.com/jave/sbagen-alsa/blob/master/focus.txt",
+          "center_hz": 400,
+          "signed_beat_hz": 10
+        }
+      ],
+      "model": "pure_sine",
+      "id": "historical_L-395Hz_R-405Hz_beat-10Hz",
+      "actual_left_hz": 395.0,
+      "actual_right_hz": 405.0,
+      "actual_beat_hz": 10.0,
+      "duration_seconds": 60.0,
+      "left": {
+        "filename": "left-ear_historical_L-395Hz_R-405Hz_beat-10Hz.wav",
+        "frames": 2880000,
+        "peak": 0.10000000149011612,
+        "rms": 0.0707106781536761,
+        "sha256": "4075ac6bef32b3bd5d2daa51654328355e86dff9689a4dabb3f62e5ce60b12aa"
+      },
+      "right": {
+        "filename": "right-ear_historical_L-395Hz_R-405Hz_beat-10Hz.wav",
+        "frames": 2880000,
+        "peak": 0.10000000149011612,
+        "rms": 0.07071067812717943,
+        "sha256": "2cb45e8c9a061550bc48ea0ac6175d2c3f1238d7080cf5b86433a0c9a3f64fe8"
+      }
+    },
+    {
+      "left_hz": 498.0,
+      "right_hz": 502.0,
+      "beat_hz": 4.0,
+      "signed_beat_hz": 4.0,
+      "reports": [
+        {
+          "family": "historical",
+          "source": "https://github.com/jave/sbagen-alsa/blob/master/focus.txt",
+          "center_hz": 500,
+          "signed_beat_hz": 4
+        }
+      ],
+      "model": "pure_sine",
+      "id": "historical_L-498Hz_R-502Hz_beat-4Hz",
+      "actual_left_hz": 498.0,
+      "actual_right_hz": 502.0,
+      "actual_beat_hz": 4.0,
+      "duration_seconds": 60.0,
+      "left": {
+        "filename": "left-ear_historical_L-498Hz_R-502Hz_beat-4Hz.wav",
+        "frames": 2880000,
+        "peak": 0.10000000149011612,
+        "rms": 0.07071067810351427,
+        "sha256": "589e9ce29072bcbfb3a7dd3e79f7f54263732c9c611edfe077933fa5f1276534"
+      },
+      "right": {
+        "filename": "right-ear_historical_L-498Hz_R-502Hz_beat-4Hz.wav",
+        "frames": 2880000,
+        "peak": 0.10000000149011612,
+        "rms": 0.07071067811370048,
+        "sha256": "939b1a0aceb30d1e37a875ec9dbd2700bd2e3001b475bd31bf8890978ec699c2"
+      }
+    },
+    {
+      "left_hz": 496.475,
+      "right_hz": 503.525,
+      "beat_hz": 7.05,
+      "signed_beat_hz": 7.05,
+      "reports": [
+        {
+          "family": "historical",
+          "source": "https://github.com/jave/sbagen-alsa/blob/master/focus.txt",
+          "center_hz": 500,
+          "signed_beat_hz": 7.05
+        }
+      ],
+      "model": "pure_sine",
+      "id": "historical_L-496.475Hz_R-503.525Hz_beat-7.05Hz",
+      "actual_left_hz": 496.475,
+      "actual_right_hz": 503.525,
+      "actual_beat_hz": 7.0499999999999545,
+      "duration_seconds": 80.0,
+      "left": {
+        "filename": "left-ear_historical_L-496.475Hz_R-503.525Hz_beat-7.05Hz.wav",
+        "frames": 3840000,
+        "peak": 0.10000000149011612,
+        "rms": 0.07071067811747068,
+        "sha256": "ba40230efb5d666d705a3c76fd1badf11a4f3a5985f423c297e9f7fd6b91ae04"
+      },
+      "right": {
+        "filename": "right-ear_historical_L-496.475Hz_R-503.525Hz_beat-7.05Hz.wav",
+        "frames": 3840000,
+        "peak": 0.10000000149011612,
+        "rms": 0.07071067811744786,
+        "sha256": "d380c2a08054c12238806030a567b276defeb4e60c8709f5562efdd001c5e15a"
+      }
+    },
+    {
+      "left_hz": 494.95,
+      "right_hz": 505.05,
+      "beat_hz": 10.1,
+      "signed_beat_hz": 10.1,
+      "reports": [
+        {
+          "family": "historical",
+          "source": "https://github.com/jave/sbagen-alsa/blob/master/focus.txt",
+          "center_hz": 500,
+          "signed_beat_hz": 10.1
+        }
+      ],
+      "model": "pure_sine",
+      "id": "historical_L-494.95Hz_R-505.05Hz_beat-10.1Hz",
+      "actual_left_hz": 494.95,
+      "actual_right_hz": 505.05,
+      "actual_beat_hz": 10.100000000000023,
+      "duration_seconds": 60.0,
+      "left": {
+        "filename": "left-ear_historical_L-494.95Hz_R-505.05Hz_beat-10.1Hz.wav",
+        "frames": 2880000,
+        "peak": 0.10000000149011612,
+        "rms": 0.07071067812234043,
+        "sha256": "b5ca36d289fbd7ad1eb4cd7c040e839dd1c73d52b04359e6abfccd359534ade6"
+      },
+      "right": {
+        "filename": "right-ear_historical_L-494.95Hz_R-505.05Hz_beat-10.1Hz.wav",
+        "frames": 2880000,
+        "peak": 0.10000000149011612,
+        "rms": 0.0707106781111703,
+        "sha256": "4cc7a2eb058c5728f4b3256051c4adf6b117042aa7503cc2a04a4451ba7979c7"
+      }
+    },
+    {
+      "left_hz": 501.0,
+      "right_hz": 505.0,
+      "beat_hz": 4.0,
+      "signed_beat_hz": 4.0,
+      "reports": [
+        {
+          "family": "historical",
+          "source": "https://github.com/jave/sbagen-alsa/blob/master/focus.txt",
+          "center_hz": 503,
+          "signed_beat_hz": 4
+        }
+      ],
+      "model": "pure_sine",
+      "id": "historical_L-501Hz_R-505Hz_beat-4Hz",
+      "actual_left_hz": 501.0,
+      "actual_right_hz": 505.0,
+      "actual_beat_hz": 4.0,
+      "duration_seconds": 60.0,
+      "left": {
+        "filename": "left-ear_historical_L-501Hz_R-505Hz_beat-4Hz.wav",
+        "frames": 2880000,
+        "peak": 0.10000000149011612,
+        "rms": 0.07071067806139056,
+        "sha256": "cb7bce7ed1590a02cb4c2dc997e10d3c70a97f4e8e95fb1216b806624a28b6c8"
+      },
+      "right": {
+        "filename": "right-ear_historical_L-501Hz_R-505Hz_beat-4Hz.wav",
+        "frames": 2880000,
+        "peak": 0.10000000149011612,
+        "rms": 0.07071067815383053,
+        "sha256": "5ff1d640bc5bdf9867cea0deddfda04f3045c5373158b0b705211fafc5774f48"
+      }
+    },
+    {
+      "left_hz": 500.9,
+      "right_hz": 505.1,
+      "beat_hz": 4.2,
+      "signed_beat_hz": 4.2,
+      "reports": [
+        {
+          "family": "historical",
+          "source": "https://github.com/jave/sbagen-alsa/blob/master/focus.txt",
+          "center_hz": 503,
+          "signed_beat_hz": 4.2
+        }
+      ],
+      "model": "pure_sine",
+      "id": "historical_L-500.9Hz_R-505.1Hz_beat-4.2Hz",
+      "actual_left_hz": 500.9,
+      "actual_right_hz": 505.1,
+      "actual_beat_hz": 4.2000000000000455,
+      "duration_seconds": 60.0,
+      "left": {
+        "filename": "left-ear_historical_L-500.9Hz_R-505.1Hz_beat-4.2Hz.wav",
+        "frames": 2880000,
+        "peak": 0.10000000149011612,
+        "rms": 0.07071067812140372,
+        "sha256": "50c927c5001d84be3d03a7896850db2c66c2e13924b916653e08b99be5e96240"
+      },
+      "right": {
+        "filename": "right-ear_historical_L-500.9Hz_R-505.1Hz_beat-4.2Hz.wav",
+        "frames": 2880000,
+        "peak": 0.10000000149011612,
+        "rms": 0.07071067812141205,
+        "sha256": "4a01d64dd231aaaf00276b9e3f1b4b1f7e1c2aa078c2116fdf2d796ab6231aef"
+      }
+    },
+    {
+      "left_hz": 598.0,
+      "right_hz": 602.0,
+      "beat_hz": 4.0,
+      "signed_beat_hz": 4.0,
+      "reports": [
+        {
+          "family": "historical",
+          "source": "https://github.com/jave/sbagen-alsa/blob/master/focus.txt",
+          "center_hz": 600,
+          "signed_beat_hz": 4
+        }
+      ],
+      "model": "pure_sine",
+      "id": "historical_L-598Hz_R-602Hz_beat-4Hz",
+      "actual_left_hz": 598.0,
+      "actual_right_hz": 602.0,
+      "actual_beat_hz": 4.0,
+      "duration_seconds": 60.0,
+      "left": {
+        "filename": "left-ear_historical_L-598Hz_R-602Hz_beat-4Hz.wav",
+        "frames": 2880000,
+        "peak": 0.10000000149011612,
+        "rms": 0.07071067811364526,
+        "sha256": "5a3149a97969a0028abe7dd864f08a84be43cca92dc3617b816dad40f373fc12"
+      },
+      "right": {
+        "filename": "right-ear_historical_L-598Hz_R-602Hz_beat-4Hz.wav",
+        "frames": 2880000,
+        "peak": 0.10000000149011612,
+        "rms": 0.0707106781137054,
+        "sha256": "c57390970856064fafeab8a5fe44af4f66deeb530f828afe9c2f8e00a8850049"
+      }
+    },
+    {
+      "left_hz": 597.6,
+      "right_hz": 602.4,
+      "beat_hz": 4.8,
+      "signed_beat_hz": 4.8,
+      "reports": [
+        {
+          "family": "historical",
+          "source": "https://github.com/jave/sbagen-alsa/blob/master/focus.txt",
+          "center_hz": 600,
+          "signed_beat_hz": 4.8
+        }
+      ],
+      "model": "pure_sine",
+      "id": "historical_L-597.6Hz_R-602.4Hz_beat-4.8Hz",
+      "actual_left_hz": 597.6,
+      "actual_right_hz": 602.4,
+      "actual_beat_hz": 4.7999999999999545,
+      "duration_seconds": 60.0,
+      "left": {
+        "filename": "left-ear_historical_L-597.6Hz_R-602.4Hz_beat-4.8Hz.wav",
+        "frames": 2880000,
+        "peak": 0.10000000149011612,
+        "rms": 0.0707106781112631,
+        "sha256": "0fe6761ce5dc01ef27310f01a23952ac22d31ba5834a502dfc18e1cc716c355b"
+      },
+      "right": {
+        "filename": "right-ear_historical_L-597.6Hz_R-602.4Hz_beat-4.8Hz.wav",
+        "frames": 2880000,
+        "peak": 0.10000000149011612,
+        "rms": 0.07071067811117579,
+        "sha256": "65873c05c66b003f9a2b5e6e7c69ea87191e6c950ea7c0e1668abe272c5a64ba"
+      }
+    },
+    {
+      "left_hz": 595.0,
+      "right_hz": 605.0,
+      "beat_hz": 10.0,
+      "signed_beat_hz": 10.0,
+      "reports": [
+        {
+          "family": "historical",
+          "source": "https://github.com/jave/sbagen-alsa/blob/master/focus.txt",
+          "center_hz": 600,
+          "signed_beat_hz": 10
+        }
+      ],
+      "model": "pure_sine",
+      "id": "historical_L-595Hz_R-605Hz_beat-10Hz",
+      "actual_left_hz": 595.0,
+      "actual_right_hz": 605.0,
+      "actual_beat_hz": 10.0,
+      "duration_seconds": 60.0,
+      "left": {
+        "filename": "left-ear_historical_L-595Hz_R-605Hz_beat-10Hz.wav",
+        "frames": 2880000,
+        "peak": 0.10000000149011612,
+        "rms": 0.07071067815378206,
+        "sha256": "706f4b86c054589eb483b961f0710afe3b338dd9647f250635bee71b26a6af70"
+      },
+      "right": {
+        "filename": "right-ear_historical_L-595Hz_R-605Hz_beat-10Hz.wav",
+        "frames": 2880000,
+        "peak": 0.10000000149011612,
+        "rms": 0.0707106781536952,
+        "sha256": "0c14f443d5ea628d6a455d3572ae90c06eccf3797ebef13ee0e25189d8cd0fc2"
+      }
+    },
+    {
+      "left_hz": 591.9,
+      "right_hz": 608.1,
+      "beat_hz": 16.2,
+      "signed_beat_hz": 16.2,
+      "reports": [
+        {
+          "family": "historical",
+          "source": "https://github.com/jave/sbagen-alsa/blob/master/focus.txt",
+          "center_hz": 600,
+          "signed_beat_hz": 16.2
+        }
+      ],
+      "model": "pure_sine",
+      "id": "historical_L-591.9Hz_R-608.1Hz_beat-16.2Hz",
+      "actual_left_hz": 591.9,
+      "actual_right_hz": 608.1,
+      "actual_beat_hz": 16.200000000000045,
+      "duration_seconds": 60.0,
+      "left": {
+        "filename": "left-ear_historical_L-591.9Hz_R-608.1Hz_beat-16.2Hz.wav",
+        "frames": 2880000,
+        "peak": 0.10000000149011612,
+        "rms": 0.07071067811245951,
+        "sha256": "876b8887dc7831fa4761afa4ee923b07f43813e73e273fb5ff6036e38930a5da"
+      },
+      "right": {
+        "filename": "right-ear_historical_L-591.9Hz_R-608.1Hz_beat-16.2Hz.wav",
+        "frames": 2880000,
+        "peak": 0.10000000149011612,
+        "rms": 0.07071067811250435,
+        "sha256": "17df39d0af07a082737c031a5e4ee570aeabe99b67c194809012176a5b4cfcba"
+      }
+    },
+    {
+      "left_hz": 626.5,
+      "right_hz": 633.5,
+      "beat_hz": 7.0,
+      "signed_beat_hz": 7.0,
+      "reports": [
+        {
+          "family": "historical",
+          "source": "https://github.com/jave/sbagen-alsa/blob/master/focus.txt",
+          "center_hz": 630,
+          "signed_beat_hz": 7
+        }
+      ],
+      "model": "pure_sine",
+      "id": "historical_L-626.5Hz_R-633.5Hz_beat-7Hz",
+      "actual_left_hz": 626.5,
+      "actual_right_hz": 633.5,
+      "actual_beat_hz": 7.0,
+      "duration_seconds": 60.0,
+      "left": {
+        "filename": "left-ear_historical_L-626.5Hz_R-633.5Hz_beat-7Hz.wav",
+        "frames": 2880000,
+        "peak": 0.10000000149011612,
+        "rms": 0.07071067811278482,
+        "sha256": "a90be015aaddd4a8e7b26e507240d223a2bd2d19376ac0b05b68c563aab0fe31"
+      },
+      "right": {
+        "filename": "right-ear_historical_L-626.5Hz_R-633.5Hz_beat-7Hz.wav",
+        "frames": 2880000,
+        "peak": 0.10000000149011612,
+        "rms": 0.07071067811277933,
+        "sha256": "70055be876ce6b1e79e404a6b87afc3f72be4e4472586eb1a7f498c9c0329ae5"
+      }
+    },
+    {
+      "left_hz": 626.45,
+      "right_hz": 633.55,
+      "beat_hz": 7.1,
+      "signed_beat_hz": 7.1,
+      "reports": [
+        {
+          "family": "historical",
+          "source": "https://github.com/jave/sbagen-alsa/blob/master/focus.txt",
+          "center_hz": 630,
+          "signed_beat_hz": 7.1
+        }
+      ],
+      "model": "pure_sine",
+      "id": "historical_L-626.45Hz_R-633.55Hz_beat-7.1Hz",
+      "actual_left_hz": 626.45,
+      "actual_right_hz": 633.55,
+      "actual_beat_hz": 7.099999999999909,
+      "duration_seconds": 60.0,
+      "left": {
+        "filename": "left-ear_historical_L-626.45Hz_R-633.55Hz_beat-7.1Hz.wav",
+        "frames": 2880000,
+        "peak": 0.10000000149011612,
+        "rms": 0.07071067812238163,
+        "sha256": "1287f87494f074be7fbb2034294ca0bf58c6ee51b4875a870ee642168670242b"
+      },
+      "right": {
+        "filename": "right-ear_historical_L-626.45Hz_R-633.55Hz_beat-7.1Hz.wav",
+        "frames": 2880000,
+        "peak": 0.10000000149011612,
+        "rms": 0.07071067812238488,
+        "sha256": "d81e3e1ee1c437253f776b85878f3dc29d5c3d453b164a89cb5259ac34797e6d"
+      }
+    },
+    {
+      "left_hz": 748.05,
+      "right_hz": 751.95,
+      "beat_hz": 3.9,
+      "signed_beat_hz": 3.9,
+      "reports": [
+        {
+          "family": "historical",
+          "source": "https://github.com/jave/sbagen-alsa/blob/master/focus.txt",
+          "center_hz": 750,
+          "signed_beat_hz": 3.9
+        }
+      ],
+      "model": "pure_sine",
+      "id": "historical_L-748.05Hz_R-751.95Hz_beat-3.9Hz",
+      "actual_left_hz": 748.05,
+      "actual_right_hz": 751.95,
+      "actual_beat_hz": 3.900000000000091,
+      "duration_seconds": 60.0,
+      "left": {
+        "filename": "left-ear_historical_L-748.05Hz_R-751.95Hz_beat-3.9Hz.wav",
+        "frames": 2880000,
+        "peak": 0.10000000149011612,
+        "rms": 0.07071067811113664,
+        "sha256": "aa7ef178e842a108d57479b35151be16c1666617fc63dcb49cee4a34c3aa3f9e"
+      },
+      "right": {
+        "filename": "right-ear_historical_L-748.05Hz_R-751.95Hz_beat-3.9Hz.wav",
+        "frames": 2880000,
+        "peak": 0.10000000149011612,
+        "rms": 0.0707106781111341,
+        "sha256": "b732dd82d2fd9020d4bdc3d937b453d1265a42d1215aecd7e879fbcc8e7148f6"
+      }
+    },
+    {
+      "left_hz": 748.0,
+      "right_hz": 752.0,
+      "beat_hz": 4.0,
+      "signed_beat_hz": 4.0,
+      "reports": [
+        {
+          "family": "historical",
+          "source": "https://github.com/jave/sbagen-alsa/blob/master/focus.txt",
+          "center_hz": 750,
+          "signed_beat_hz": 4
+        }
+      ],
+      "model": "pure_sine",
+      "id": "historical_L-748Hz_R-752Hz_beat-4Hz",
+      "actual_left_hz": 748.0,
+      "actual_right_hz": 752.0,
+      "actual_beat_hz": 4.0,
+      "duration_seconds": 60.0,
+      "left": {
+        "filename": "left-ear_historical_L-748Hz_R-752Hz_beat-4Hz.wav",
+        "frames": 2880000,
+        "peak": 0.10000000149011612,
+        "rms": 0.07071067815196948,
+        "sha256": "86700853251337b522ff0f318f113ff30af73f7a93cdd1f7a8ef147abd865230"
+      },
+      "right": {
+        "filename": "right-ear_historical_L-748Hz_R-752Hz_beat-4Hz.wav",
+        "frames": 2880000,
+        "peak": 0.10000000149011612,
+        "rms": 0.07071067823471662,
+        "sha256": "06fe8968c4af77f9a6895c603640d82df36864dbbc961cca7020c13f14ae17b1"
+      }
+    },
+    {
+      "left_hz": 746.5,
+      "right_hz": 753.5,
+      "beat_hz": 7.0,
+      "signed_beat_hz": 7.0,
+      "reports": [
+        {
+          "family": "historical",
+          "source": "https://github.com/jave/sbagen-alsa/blob/master/focus.txt",
+          "center_hz": 750,
+          "signed_beat_hz": 7
+        }
+      ],
+      "model": "pure_sine",
+      "id": "historical_L-746.5Hz_R-753.5Hz_beat-7Hz",
+      "actual_left_hz": 746.5,
+      "actual_right_hz": 753.5,
+      "actual_beat_hz": 7.0,
+      "duration_seconds": 60.0,
+      "left": {
+        "filename": "left-ear_historical_L-746.5Hz_R-753.5Hz_beat-7Hz.wav",
+        "frames": 2880000,
+        "peak": 0.10000000149011612,
+        "rms": 0.0707106781128704,
+        "sha256": "67b004e3dd3ab4e7b8a3e889ed663e17a751ab0759df3ace4ae0da6c302ab43e"
+      },
+      "right": {
+        "filename": "right-ear_historical_L-746.5Hz_R-753.5Hz_beat-7Hz.wav",
+        "frames": 2880000,
+        "peak": 0.10000000149011612,
+        "rms": 0.07071067811281526,
+        "sha256": "e1cc772db124736ea51448270d30df13a172b466d4fa1b60af49d2441b9dde9c"
+      }
+    },
+    {
+      "left_hz": 742.05,
+      "right_hz": 757.95,
+      "beat_hz": 15.9,
+      "signed_beat_hz": 15.9,
+      "reports": [
+        {
+          "family": "historical",
+          "source": "https://github.com/jave/sbagen-alsa/blob/master/focus.txt",
+          "center_hz": 750,
+          "signed_beat_hz": 15.9
+        }
+      ],
+      "model": "pure_sine",
+      "id": "historical_L-742.05Hz_R-757.95Hz_beat-15.9Hz",
+      "actual_left_hz": 742.05,
+      "actual_right_hz": 757.95,
+      "actual_beat_hz": 15.900000000000091,
+      "duration_seconds": 60.0,
+      "left": {
+        "filename": "left-ear_historical_L-742.05Hz_R-757.95Hz_beat-15.9Hz.wav",
+        "frames": 2880000,
+        "peak": 0.10000000149011612,
+        "rms": 0.07071067811116308,
+        "sha256": "3dc4a2ee6fad32df21e1bc9a08646672ff372f14e2bf83d60e1cd12b262f8c22"
+      },
+      "right": {
+        "filename": "right-ear_historical_L-742.05Hz_R-757.95Hz_beat-15.9Hz.wav",
+        "frames": 2880000,
+        "peak": 0.10000000149011612,
+        "rms": 0.07071067811113005,
+        "sha256": "e1ab386ec10347e8a764ce56f8d50e139229f2f21038935caf2d190c4be9f5fa"
+      }
+    },
+    {
+      "left_hz": 741.9,
+      "right_hz": 758.1,
+      "beat_hz": 16.2,
+      "signed_beat_hz": 16.2,
+      "reports": [
+        {
+          "family": "historical",
+          "source": "https://github.com/jave/sbagen-alsa/blob/master/focus.txt",
+          "center_hz": 750,
+          "signed_beat_hz": 16.2
+        }
+      ],
+      "model": "pure_sine",
+      "id": "historical_L-741.9Hz_R-758.1Hz_beat-16.2Hz",
+      "actual_left_hz": 741.9,
+      "actual_right_hz": 758.1,
+      "actual_beat_hz": 16.200000000000045,
+      "duration_seconds": 60.0,
+      "left": {
+        "filename": "left-ear_historical_L-741.9Hz_R-758.1Hz_beat-16.2Hz.wav",
+        "frames": 2880000,
+        "peak": 0.10000000149011612,
+        "rms": 0.07071067811247272,
+        "sha256": "41d4a78580c5b2bde955f2537ac026dd7b51aa47e45f147542018e1abfd1dbe6"
+      },
+      "right": {
+        "filename": "right-ear_historical_L-741.9Hz_R-758.1Hz_beat-16.2Hz.wav",
+        "frames": 2880000,
+        "peak": 0.10000000149011612,
+        "rms": 0.0707106781124821,
+        "sha256": "ccc4bf54e94443857b0ad141aefd72c762d406a435cd316f4b2e298dff330cfa"
+      }
+    },
+    {
+      "left_hz": 898.0,
+      "right_hz": 902.0,
+      "beat_hz": 4.0,
+      "signed_beat_hz": 4.0,
+      "reports": [
+        {
+          "family": "historical",
+          "source": "https://github.com/jave/sbagen-alsa/blob/master/focus.txt",
+          "center_hz": 900,
+          "signed_beat_hz": 4
+        }
+      ],
+      "model": "pure_sine",
+      "id": "historical_L-898Hz_R-902Hz_beat-4Hz",
+      "actual_left_hz": 898.0,
+      "actual_right_hz": 902.0,
+      "actual_beat_hz": 4.0,
+      "duration_seconds": 60.0,
+      "left": {
+        "filename": "left-ear_historical_L-898Hz_R-902Hz_beat-4Hz.wav",
+        "frames": 2880000,
+        "peak": 0.10000000149011612,
+        "rms": 0.0707106781136824,
+        "sha256": "60852cbb24299aad46266e4bb9426f8410e295911f3f2e4a2c68dea7fae1d230"
+      },
+      "right": {
+        "filename": "right-ear_historical_L-898Hz_R-902Hz_beat-4Hz.wav",
+        "frames": 2880000,
+        "peak": 0.10000000149011612,
+        "rms": 0.07071067811367517,
+        "sha256": "06e034c30f1f531ad547b735bc79d0a6237d790a3cb667481bfa97f7072155a3"
+      }
+    },
+    {
+      "left_hz": 891.9,
+      "right_hz": 908.1,
+      "beat_hz": 16.2,
+      "signed_beat_hz": 16.2,
+      "reports": [
+        {
+          "family": "historical",
+          "source": "https://github.com/jave/sbagen-alsa/blob/master/focus.txt",
+          "center_hz": 900,
+          "signed_beat_hz": 16.2
+        }
+      ],
+      "model": "pure_sine",
+      "id": "historical_L-891.9Hz_R-908.1Hz_beat-16.2Hz",
+      "actual_left_hz": 891.9,
+      "actual_right_hz": 908.1,
+      "actual_beat_hz": 16.200000000000045,
+      "duration_seconds": 60.0,
+      "left": {
+        "filename": "left-ear_historical_L-891.9Hz_R-908.1Hz_beat-16.2Hz.wav",
+        "frames": 2880000,
+        "peak": 0.10000000149011612,
+        "rms": 0.0707106781124933,
+        "sha256": "843123a261b1ef5c5e181650bfd2bd0dfeeaffe4b3c1c828a9232c38af5345c9"
+      },
+      "right": {
+        "filename": "right-ear_historical_L-891.9Hz_R-908.1Hz_beat-16.2Hz.wav",
+        "frames": 2880000,
+        "peak": 0.10000000149011612,
+        "rms": 0.07071067811248477,
+        "sha256": "41d0c551c7abcb7cfcb2502d1df7f98d47cef4d8579463326cd617ae47ae70df"
+      }
+    },
+    {
+      "left_hz": 100.0,
+      "right_hz": 104.0,
+      "beat_hz": 4.0,
+      "signed_beat_hz": 4.0,
+      "reports": [
+        {
+          "family": "literal",
+          "source": "https://github.com/jave/sbagen-alsa/blob/master/focus.txt",
+          "center_hz": null,
+          "signed_beat_hz": null
+        }
+      ],
+      "model": "pure_sine",
+      "id": "literal_L-100Hz_R-104Hz_beat-4Hz",
+      "actual_left_hz": 100.0,
+      "actual_right_hz": 104.0,
+      "actual_beat_hz": 4.0,
+      "duration_seconds": 60.0,
+      "left": {
+        "filename": "left-ear_literal_L-100Hz_R-104Hz_beat-4Hz.wav",
+        "frames": 2880000,
+        "peak": 0.10000000149011612,
+        "rms": 0.07071067827462109,
+        "sha256": "3aac200d6cc300573053ff7cc5d4679d4aab46cac2f47d3799c8ea0ac84423c3"
+      },
+      "right": {
+        "filename": "right-ear_literal_L-100Hz_R-104Hz_beat-4Hz.wav",
+        "frames": 2880000,
+        "peak": 0.10000000149011612,
+        "rms": 0.07071067817696343,
+        "sha256": "4175cc465aa0189eb97aa65c3b9b5afa783813314cd257b82c4040d42da03fda"
+      }
+    },
+    {
+      "left_hz": 300.0,
+      "right_hz": 304.0,
+      "beat_hz": 4.0,
+      "signed_beat_hz": 4.0,
+      "reports": [
+        {
+          "family": "literal",
+          "source": "https://github.com/jave/sbagen-alsa/blob/master/focus.txt",
+          "center_hz": null,
+          "signed_beat_hz": null
+        }
+      ],
+      "model": "pure_sine",
+      "id": "literal_L-300Hz_R-304Hz_beat-4Hz",
+      "actual_left_hz": 300.0,
+      "actual_right_hz": 304.0,
+      "actual_beat_hz": 4.0,
+      "duration_seconds": 60.0,
+      "left": {
+        "filename": "left-ear_literal_L-300Hz_R-304Hz_beat-4Hz.wav",
+        "frames": 2880000,
+        "peak": 0.10000000149011612,
+        "rms": 0.07071067789573596,
+        "sha256": "66c4cb294967c67d8a7829dffdeb6cf69e5de00ed453d9a2a169aeb1deb093e3"
+      },
+      "right": {
+        "filename": "right-ear_literal_L-300Hz_R-304Hz_beat-4Hz.wav",
+        "frames": 2880000,
+        "peak": 0.10000000149011612,
+        "rms": 0.0707106782347166,
+        "sha256": "4f1d3023fa5c3ab5462f644513e9fb2be7170381c72b35ec30dc34ebdbd799c1"
+      }
+    },
+    {
+      "left_hz": 414.0,
+      "right_hz": 410.0,
+      "beat_hz": 4.0,
+      "signed_beat_hz": -4.0,
+      "reports": [
+        {
+          "family": "literal",
+          "source": "https://github.com/jave/sbagen-alsa/blob/master/focus.txt",
+          "center_hz": null,
+          "signed_beat_hz": null
+        }
+      ],
+      "model": "pure_sine",
+      "id": "literal_L-414Hz_R-410Hz_beat-4Hz",
+      "actual_left_hz": 414.0,
+      "actual_right_hz": 410.0,
+      "actual_beat_hz": 4.0,
+      "duration_seconds": 60.0,
+      "left": {
+        "filename": "left-ear_literal_L-414Hz_R-410Hz_beat-4Hz.wav",
+        "frames": 2880000,
+        "peak": 0.10000000149011612,
+        "rms": 0.07071067810354148,
+        "sha256": "8ab668c151f57864a8ff4f6792f1ebed41e61d32026c5275991330517bcf39f8"
+      },
+      "right": {
+        "filename": "right-ear_literal_L-414Hz_R-410Hz_beat-4Hz.wav",
+        "frames": 2880000,
+        "peak": 0.10000000149011612,
+        "rms": 0.0707106781646238,
+        "sha256": "b0c78b57098b9358028cf4a8adbca5e6bda0aeef2f4415d3edd664622e358ffe"
+      }
+    },
+    {
+      "left_hz": 504.0,
+      "right_hz": 500.0,
+      "beat_hz": 4.0,
+      "signed_beat_hz": -4.0,
+      "reports": [
+        {
+          "family": "literal",
+          "source": "https://github.com/jave/sbagen-alsa/blob/master/focus.txt",
+          "center_hz": null,
+          "signed_beat_hz": null
+        }
+      ],
+      "model": "pure_sine",
+      "id": "literal_L-504Hz_R-500Hz_beat-4Hz",
+      "actual_left_hz": 504.0,
+      "actual_right_hz": 500.0,
+      "actual_beat_hz": 4.0,
+      "duration_seconds": 60.0,
+      "left": {
+        "filename": "left-ear_literal_L-504Hz_R-500Hz_beat-4Hz.wav",
+        "frames": 2880000,
+        "peak": 0.10000000149011612,
+        "rms": 0.07071067819338128,
+        "sha256": "8d8c6844b3b597ac61b5c63d56afb2dcf926503e4e131f16f5b1cb29a6c73a17"
+      },
+      "right": {
+        "filename": "right-ear_literal_L-504Hz_R-500Hz_beat-4Hz.wav",
+        "frames": 2880000,
+        "peak": 0.10000000149011612,
+        "rms": 0.07071067814907489,
+        "sha256": "c3e5aa8504ff4e57680c7752072c1f0c28bc1c780436788cb749a1d9d8360469"
+      }
+    },
+    {
+      "left_hz": 496.0,
+      "right_hz": 500.0,
+      "beat_hz": 4.0,
+      "signed_beat_hz": 4.0,
+      "reports": [
+        {
+          "family": "literal",
+          "source": "https://github.com/jave/sbagen-alsa/blob/master/focus.txt",
+          "center_hz": null,
+          "signed_beat_hz": null
+        }
+      ],
+      "model": "pure_sine",
+      "id": "literal_L-496Hz_R-500Hz_beat-4Hz",
+      "actual_left_hz": 496.0,
+      "actual_right_hz": 500.0,
+      "actual_beat_hz": 4.0,
+      "duration_seconds": 60.0,
+      "left": {
+        "filename": "left-ear_literal_L-496Hz_R-500Hz_beat-4Hz.wav",
+        "frames": 2880000,
+        "peak": 0.10000000149011612,
+        "rms": 0.07071067823471663,
+        "sha256": "3c3a76410c42741d286527adb5c5954e25a37c0c2a46cbf3d353b06414900d3a"
+      },
+      "right": {
+        "filename": "right-ear_literal_L-496Hz_R-500Hz_beat-4Hz.wav",
+        "frames": 2880000,
+        "peak": 0.10000000149011612,
+        "rms": 0.07071067814907489,
+        "sha256": "c3e5aa8504ff4e57680c7752072c1f0c28bc1c780436788cb749a1d9d8360469"
+      }
+    },
+    {
+      "left_hz": 500.0,
+      "right_hz": 504.0,
+      "beat_hz": 4.0,
+      "signed_beat_hz": 4.0,
+      "reports": [
+        {
+          "family": "literal",
+          "source": "https://github.com/jave/sbagen-alsa/blob/master/focus.txt",
+          "center_hz": null,
+          "signed_beat_hz": null
+        }
+      ],
+      "model": "pure_sine",
+      "id": "literal_L-500Hz_R-504Hz_beat-4Hz",
+      "actual_left_hz": 500.0,
+      "actual_right_hz": 504.0,
+      "actual_beat_hz": 4.0,
+      "duration_seconds": 60.0,
+      "left": {
+        "filename": "left-ear_literal_L-500Hz_R-504Hz_beat-4Hz.wav",
+        "frames": 2880000,
+        "peak": 0.10000000149011612,
+        "rms": 0.07071067814907489,
+        "sha256": "c3e5aa8504ff4e57680c7752072c1f0c28bc1c780436788cb749a1d9d8360469"
+      },
+      "right": {
+        "filename": "right-ear_literal_L-500Hz_R-504Hz_beat-4Hz.wav",
+        "frames": 2880000,
+        "peak": 0.10000000149011612,
+        "rms": 0.07071067819338128,
+        "sha256": "8d8c6844b3b597ac61b5c63d56afb2dcf926503e4e131f16f5b1cb29a6c73a17"
+      }
+    },
+    {
+      "left_hz": 308.0,
+      "right_hz": 322.0,
+      "beat_hz": 14.0,
+      "signed_beat_hz": 14.0,
+      "reports": [
+        {
+          "family": "literal",
+          "source": "https://github.com/jave/sbagen-alsa/blob/master/focus.txt",
+          "center_hz": null,
+          "signed_beat_hz": null
+        }
+      ],
+      "model": "pure_sine",
+      "id": "literal_L-308Hz_R-322Hz_beat-14Hz",
+      "actual_left_hz": 308.0,
+      "actual_right_hz": 322.0,
+      "actual_beat_hz": 14.0,
+      "duration_seconds": 60.0,
+      "left": {
+        "filename": "left-ear_literal_L-308Hz_R-322Hz_beat-14Hz.wav",
+        "frames": 2880000,
+        "peak": 0.10000000149011612,
+        "rms": 0.0707106781524111,
+        "sha256": "320176e48e19674dc85eac2be3558a60ebdcd6c160263ab1a81cbc57a9191fe0"
+      },
+      "right": {
+        "filename": "right-ear_literal_L-308Hz_R-322Hz_beat-14Hz.wav",
+        "frames": 2880000,
+        "peak": 0.10000000149011612,
+        "rms": 0.0707106781138051,
+        "sha256": "ad745579c19e76b8c0ceb8c5ea485c24ac30fb3d152ff47142ac7c3f1ef61af2"
+      }
+    },
+    {
+      "left_hz": 500.0,
+      "right_hz": 515.0,
+      "beat_hz": 15.0,
+      "signed_beat_hz": 15.0,
+      "reports": [
+        {
+          "family": "literal",
+          "source": "https://github.com/jave/sbagen-alsa/blob/master/focus.txt",
+          "center_hz": null,
+          "signed_beat_hz": null
+        }
+      ],
+      "model": "pure_sine",
+      "id": "literal_L-500Hz_R-515Hz_beat-15Hz",
+      "actual_left_hz": 500.0,
+      "actual_right_hz": 515.0,
+      "actual_beat_hz": 15.0,
+      "duration_seconds": 60.0,
+      "left": {
+        "filename": "left-ear_literal_L-500Hz_R-515Hz_beat-15Hz.wav",
+        "frames": 2880000,
+        "peak": 0.10000000149011612,
+        "rms": 0.07071067814907489,
+        "sha256": "c3e5aa8504ff4e57680c7752072c1f0c28bc1c780436788cb749a1d9d8360469"
+      },
+      "right": {
+        "filename": "right-ear_literal_L-500Hz_R-515Hz_beat-15Hz.wav",
+        "frames": 2880000,
+        "peak": 0.10000000149011612,
+        "rms": 0.07071067815386411,
+        "sha256": "60f5a97deb0aa58c3912662dc166f8dcb5dbba1b5c190968e0f960f21901dc93"
+      }
+    },
+    {
+      "left_hz": 51.0,
+      "right_hz": 51.75,
+      "beat_hz": 0.75,
+      "signed_beat_hz": 0.75,
+      "reports": [
+        {
+          "family": "literal",
+          "source": "https://github.com/jave/sbagen-alsa/blob/master/focus.txt",
+          "center_hz": null,
+          "signed_beat_hz": null
+        }
+      ],
+      "model": "pure_sine",
+      "id": "literal_L-51Hz_R-51.75Hz_beat-0.75Hz",
+      "actual_left_hz": 51.0,
+      "actual_right_hz": 51.75,
+      "actual_beat_hz": 0.75,
+      "duration_seconds": 60.0,
+      "left": {
+        "filename": "left-ear_literal_L-51Hz_R-51.75Hz_beat-0.75Hz.wav",
+        "frames": 2880000,
+        "peak": 0.10000000149011612,
+        "rms": 0.07071067806148096,
+        "sha256": "b66412d1eb687945a76661a0c2fcd9d9e07935fd15d3e4bc49f416bedab394f4"
+      },
+      "right": {
+        "filename": "right-ear_literal_L-51Hz_R-51.75Hz_beat-0.75Hz.wav",
+        "frames": 2880000,
+        "peak": 0.10000000149011612,
+        "rms": 0.07071067807568172,
+        "sha256": "37c71fd22bb949b6145f17998b7dac7ee162375d28f900dc099c50f5a17d1f67"
+      }
+    },
+    {
+      "left_hz": 98.75,
+      "right_hz": 101.0,
+      "beat_hz": 2.25,
+      "signed_beat_hz": 2.25,
+      "reports": [
+        {
+          "family": "literal",
+          "source": "https://github.com/jave/sbagen-alsa/blob/master/focus.txt",
+          "center_hz": null,
+          "signed_beat_hz": null
+        }
+      ],
+      "model": "pure_sine",
+      "id": "literal_L-98.75Hz_R-101Hz_beat-2.25Hz",
+      "actual_left_hz": 98.75,
+      "actual_right_hz": 101.0,
+      "actual_beat_hz": 2.25,
+      "duration_seconds": 60.0,
+      "left": {
+        "filename": "left-ear_literal_L-98.75Hz_R-101Hz_beat-2.25Hz.wav",
+        "frames": 2880000,
+        "peak": 0.10000000149011612,
+        "rms": 0.07071067810744938,
+        "sha256": "c0e5aa8626f9175d8cd9cb10a3cf83d3883afb991f1282610ef3bcde2a1be3f7"
+      },
+      "right": {
+        "filename": "right-ear_literal_L-98.75Hz_R-101Hz_beat-2.25Hz.wav",
+        "frames": 2880000,
+        "peak": 0.10000000149011612,
+        "rms": 0.07071067811462198,
+        "sha256": "6dc3e77f5f2087bb18492f978c857e21edba6b964127f60624a84a2141b94d2f"
+      }
+    },
+    {
+      "left_hz": 99.5,
+      "right_hz": 101.0,
+      "beat_hz": 1.5,
+      "signed_beat_hz": 1.5,
+      "reports": [
+        {
+          "family": "literal",
+          "source": "https://github.com/jave/sbagen-alsa/blob/master/focus.txt",
+          "center_hz": null,
+          "signed_beat_hz": null
+        }
+      ],
+      "model": "pure_sine",
+      "id": "literal_L-99.5Hz_R-101Hz_beat-1.5Hz",
+      "actual_left_hz": 99.5,
+      "actual_right_hz": 101.0,
+      "actual_beat_hz": 1.5,
+      "duration_seconds": 60.0,
+      "left": {
+        "filename": "left-ear_literal_L-99.5Hz_R-101Hz_beat-1.5Hz.wav",
+        "frames": 2880000,
+        "peak": 0.10000000149011612,
+        "rms": 0.07071067811271232,
+        "sha256": "aee8e6935d849781d8eb9e2d3d5929bea508e1a8debb6ab9103aa24deee0c2aa"
+      },
+      "right": {
+        "filename": "right-ear_literal_L-99.5Hz_R-101Hz_beat-1.5Hz.wav",
+        "frames": 2880000,
+        "peak": 0.10000000149011612,
+        "rms": 0.07071067811462198,
+        "sha256": "6dc3e77f5f2087bb18492f978c857e21edba6b964127f60624a84a2141b94d2f"
+      }
+    },
+    {
+      "left_hz": 202.7,
+      "right_hz": 204.2,
+      "beat_hz": 1.5,
+      "signed_beat_hz": 1.5,
+      "reports": [
+        {
+          "family": "literal",
+          "source": "https://github.com/jave/sbagen-alsa/blob/master/focus.txt",
+          "center_hz": null,
+          "signed_beat_hz": null
+        }
+      ],
+      "model": "pure_sine",
+      "id": "literal_L-202.7Hz_R-204.2Hz_beat-1.5Hz",
+      "actual_left_hz": 202.7,
+      "actual_right_hz": 204.2,
+      "actual_beat_hz": 1.5,
+      "duration_seconds": 60.0,
+      "left": {
+        "filename": "left-ear_literal_L-202.7Hz_R-204.2Hz_beat-1.5Hz.wav",
+        "frames": 2880000,
+        "peak": 0.10000000149011612,
+        "rms": 0.07071067812140874,
+        "sha256": "cb0619c8ad1b9c80560965426bb9266963e6a78ccf025333d60ee308b2711a9d"
+      },
+      "right": {
+        "filename": "right-ear_literal_L-202.7Hz_R-204.2Hz_beat-1.5Hz.wav",
+        "frames": 2880000,
+        "peak": 0.10000000149011612,
+        "rms": 0.070710678132692,
+        "sha256": "a16741c3e0e6f77ed8644b51987b53bbdf62c39d47c21ee1636f50006423b7fb"
+      }
+    },
+    {
+      "left_hz": 49.2,
+      "right_hz": 48.8,
+      "beat_hz": 0.4,
+      "signed_beat_hz": -0.4,
+      "reports": [
+        {
+          "family": "newer",
+          "source": "https://consens-us.nl/hemisync/",
+          "center_hz": 49,
+          "signed_beat_hz": -0.4
+        }
+      ],
+      "model": "pure_sine",
+      "id": "newer_L-49.2Hz_R-48.8Hz_beat-0.4Hz",
+      "actual_left_hz": 49.2,
+      "actual_right_hz": 48.8,
+      "actual_beat_hz": 0.4000000000000057,
+      "duration_seconds": 60.0,
+      "left": {
+        "filename": "left-ear_newer_L-49.2Hz_R-48.8Hz_beat-0.4Hz.wav",
+        "frames": 2880000,
+        "peak": 0.10000000149011612,
+        "rms": 0.07071067808903216,
+        "sha256": "3eabce4a3f0ce785eb97215e43b27978cb67366a6e3215fb36a729b08e872fd1"
+      },
+      "right": {
+        "filename": "right-ear_newer_L-49.2Hz_R-48.8Hz_beat-0.4Hz.wav",
+        "frames": 2880000,
+        "peak": 0.10000000149011612,
+        "rms": 0.07071067811734216,
+        "sha256": "f2e1ff6d8d093041741cc469f854a17377b4a68282a9469cc476809598d66e71"
+      }
+    },
+    {
+      "left_hz": 202.0,
+      "right_hz": 198.0,
+      "beat_hz": 4.0,
+      "signed_beat_hz": -4.0,
+      "reports": [
+        {
+          "family": "newer",
+          "source": "https://consens-us.nl/hemisync/",
+          "center_hz": 200,
+          "signed_beat_hz": -4
+        }
+      ],
+      "model": "pure_sine",
+      "id": "newer_L-202Hz_R-198Hz_beat-4Hz",
+      "actual_left_hz": 202.0,
+      "actual_right_hz": 198.0,
+      "actual_beat_hz": 4.0,
+      "duration_seconds": 60.0,
+      "left": {
+        "filename": "left-ear_newer_L-202Hz_R-198Hz_beat-4Hz.wav",
+        "frames": 2880000,
+        "peak": 0.10000000149011612,
+        "rms": 0.07071067811380294,
+        "sha256": "6addf66603b82e23da02ae597cb56c100e87b59bbda8a816d49bf7243c9a1da3"
+      },
+      "right": {
+        "filename": "right-ear_newer_L-202Hz_R-198Hz_beat-4Hz.wav",
+        "frames": 2880000,
+        "peak": 0.10000000149011612,
+        "rms": 0.07071067810372718,
+        "sha256": "df55ee3df22661c21dcee39e96464a623e42d42912a0d359efb436ffe36c36a8"
+      }
+    },
+    {
+      "left_hz": 261.0,
+      "right_hz": 257.0,
+      "beat_hz": 4.0,
+      "signed_beat_hz": -4.0,
+      "reports": [
+        {
+          "family": "newer",
+          "source": "https://consens-us.nl/hemisync/",
+          "center_hz": 259,
+          "signed_beat_hz": -4
+        }
+      ],
+      "model": "pure_sine",
+      "id": "newer_L-261Hz_R-257Hz_beat-4Hz",
+      "actual_left_hz": 261.0,
+      "actual_right_hz": 257.0,
+      "actual_beat_hz": 4.0,
+      "duration_seconds": 60.0,
+      "left": {
+        "filename": "left-ear_newer_L-261Hz_R-257Hz_beat-4Hz.wav",
+        "frames": 2880000,
+        "peak": 0.10000000149011612,
+        "rms": 0.07071067806149173,
+        "sha256": "7bd51d8730050c30b6d96d0807c1ee9d877b3bd7311482fc8f69ff3ded5d5863"
+      },
+      "right": {
+        "filename": "right-ear_newer_L-261Hz_R-257Hz_beat-4Hz.wav",
+        "frames": 2880000,
+        "peak": 0.10000000149011612,
+        "rms": 0.07071067811471243,
+        "sha256": "6b1f905a0fcc750a92386ab091d8018680dbe24f686b0a8b9476e4ea13af9467"
+      }
+    },
+    {
+      "left_hz": 403.75,
+      "right_hz": 396.25,
+      "beat_hz": 7.5,
+      "signed_beat_hz": -7.5,
+      "reports": [
+        {
+          "family": "newer",
+          "source": "https://consens-us.nl/hemisync/",
+          "center_hz": 400,
+          "signed_beat_hz": -7.5
+        }
+      ],
+      "model": "pure_sine",
+      "id": "newer_L-403.75Hz_R-396.25Hz_beat-7.5Hz",
+      "actual_left_hz": 403.75,
+      "actual_right_hz": 396.25,
+      "actual_beat_hz": 7.5,
+      "duration_seconds": 60.0,
+      "left": {
+        "filename": "left-ear_newer_L-403.75Hz_R-396.25Hz_beat-7.5Hz.wav",
+        "frames": 2880000,
+        "peak": 0.10000000149011612,
+        "rms": 0.07071067810728865,
+        "sha256": "13028e825dd31abb105ff298fe46e98bc50563d90eb5f9e91a9b353da56e8dd6"
+      },
+      "right": {
+        "filename": "right-ear_newer_L-403.75Hz_R-396.25Hz_beat-7.5Hz.wav",
+        "frames": 2880000,
+        "peak": 0.10000000149011612,
+        "rms": 0.07071067810743407,
+        "sha256": "9358e43cf628c990b7b75047bb9aec7baa0fda6b1b752e2ae7add58eb4120ad5"
+      }
+    },
+    {
+      "left_hz": 495.0,
+      "right_hz": 505.0,
+      "beat_hz": 10.0,
+      "signed_beat_hz": 10.0,
+      "reports": [
+        {
+          "family": "newer",
+          "source": "https://consens-us.nl/hemisync/",
+          "center_hz": 500,
+          "signed_beat_hz": 10
+        }
+      ],
+      "model": "pure_sine",
+      "id": "newer_L-495Hz_R-505Hz_beat-10Hz",
+      "actual_left_hz": 495.0,
+      "actual_right_hz": 505.0,
+      "actual_beat_hz": 10.0,
+      "duration_seconds": 60.0,
+      "left": {
+        "filename": "left-ear_newer_L-495Hz_R-505Hz_beat-10Hz.wav",
+        "frames": 2880000,
+        "peak": 0.10000000149011612,
+        "rms": 0.07071067812658759,
+        "sha256": "33b7f99ce7a42c78cf56e4fa5d74db329a469c849e7e94be8a20746ae87a3db1"
+      },
+      "right": {
+        "filename": "right-ear_newer_L-495Hz_R-505Hz_beat-10Hz.wav",
+        "frames": 2880000,
+        "peak": 0.10000000149011612,
+        "rms": 0.07071067815383053,
+        "sha256": "5ff1d640bc5bdf9867cea0deddfda04f3045c5373158b0b705211fafc5774f48"
+      }
+    },
+    {
+      "left_hz": 496.4,
+      "right_hz": 503.6,
+      "beat_hz": 7.2,
+      "signed_beat_hz": 7.2,
+      "reports": [
+        {
+          "family": "newer",
+          "source": "https://consens-us.nl/hemisync/",
+          "center_hz": 500,
+          "signed_beat_hz": 7.2
+        }
+      ],
+      "model": "pure_sine",
+      "id": "newer_L-496.4Hz_R-503.6Hz_beat-7.2Hz",
+      "actual_left_hz": 496.4,
+      "actual_right_hz": 503.6,
+      "actual_beat_hz": 7.2000000000000455,
+      "duration_seconds": 60.0,
+      "left": {
+        "filename": "left-ear_newer_L-496.4Hz_R-503.6Hz_beat-7.2Hz.wav",
+        "frames": 2880000,
+        "peak": 0.10000000149011612,
+        "rms": 0.0707106781035303,
+        "sha256": "f19481cfca1bc9051ec6d353d6928080096f307726c5957ca8441190dad5e2b6"
+      },
+      "right": {
+        "filename": "right-ear_newer_L-496.4Hz_R-503.6Hz_beat-7.2Hz.wav",
+        "frames": 2880000,
+        "peak": 0.10000000149011612,
+        "rms": 0.07071067810350345,
+        "sha256": "0809167ea11a38e32c78f7569248c0196f7225a8d64f2ffd9b6053f5be93064c"
+      }
+    },
+    {
+      "left_hz": 626.4,
+      "right_hz": 633.6,
+      "beat_hz": 7.2,
+      "signed_beat_hz": 7.2,
+      "reports": [
+        {
+          "family": "newer",
+          "source": "https://consens-us.nl/hemisync/",
+          "center_hz": 630,
+          "signed_beat_hz": 7.2
+        }
+      ],
+      "model": "pure_sine",
+      "id": "newer_L-626.4Hz_R-633.6Hz_beat-7.2Hz",
+      "actual_left_hz": 626.4,
+      "actual_right_hz": 633.6,
+      "actual_beat_hz": 7.2000000000000455,
+      "duration_seconds": 60.0,
+      "left": {
+        "filename": "left-ear_newer_L-626.4Hz_R-633.6Hz_beat-7.2Hz.wav",
+        "frames": 2880000,
+        "peak": 0.10000000149011612,
+        "rms": 0.07071067811122064,
+        "sha256": "34d3b6b37a840dc4544a7a0f6c8b138aa26e596602925343930b8e2efc66da18"
+      },
+      "right": {
+        "filename": "right-ear_newer_L-626.4Hz_R-633.6Hz_beat-7.2Hz.wav",
+        "frames": 2880000,
+        "peak": 0.10000000149011612,
+        "rms": 0.07071067809154362,
+        "sha256": "d344087f32761eda1e4bfe0670d37284ab7aabe66e3d450357a323bb4eb63012"
+      }
+    },
+    {
+      "left_hz": 746.4,
+      "right_hz": 753.6,
+      "beat_hz": 7.2,
+      "signed_beat_hz": 7.2,
+      "reports": [
+        {
+          "family": "newer",
+          "source": "https://consens-us.nl/hemisync/",
+          "center_hz": 750,
+          "signed_beat_hz": 7.2
+        }
+      ],
+      "model": "pure_sine",
+      "id": "newer_L-746.4Hz_R-753.6Hz_beat-7.2Hz",
+      "actual_left_hz": 746.4,
+      "actual_right_hz": 753.6,
+      "actual_beat_hz": 7.2000000000000455,
+      "duration_seconds": 60.0,
+      "left": {
+        "filename": "left-ear_newer_L-746.4Hz_R-753.6Hz_beat-7.2Hz.wav",
+        "frames": 2880000,
+        "peak": 0.10000000149011612,
+        "rms": 0.07071067811119469,
+        "sha256": "a77af86790a1fa308c32fee968dc60b800d6582703ad884ef5c8df2df3b7d0f9"
+      },
+      "right": {
+        "filename": "right-ear_newer_L-746.4Hz_R-753.6Hz_beat-7.2Hz.wav",
+        "frames": 2880000,
+        "peak": 0.10000000149011612,
+        "rms": 0.0707106780652337,
+        "sha256": "f05745a33c7d18032eff5b5d3a30711ffdff37b666fa93bac85f054b7837a0e7"
+      }
+    },
+    {
+      "left_hz": 503.85,
+      "right_hz": 511.15,
+      "beat_hz": 7.3,
+      "signed_beat_hz": 7.3,
+      "reports": [
+        {
+          "family": "newer",
+          "source": "https://consens-us.nl/hemisync/",
+          "center_hz": 507.5,
+          "signed_beat_hz": 7.3
+        }
+      ],
+      "model": "pure_sine",
+      "id": "newer_L-503.85Hz_R-511.15Hz_beat-7.3Hz",
+      "actual_left_hz": 503.85,
+      "actual_right_hz": 511.15,
+      "actual_beat_hz": 7.2999999999999545,
+      "duration_seconds": 60.0,
+      "left": {
+        "filename": "left-ear_newer_L-503.85Hz_R-511.15Hz_beat-7.3Hz.wav",
+        "frames": 2880000,
+        "peak": 0.10000000149011612,
+        "rms": 0.07071067811113937,
+        "sha256": "d849992baebc6115926999a01329371acb2b5a9f452a02d70c1c932afc5b0d1b"
+      },
+      "right": {
+        "filename": "right-ear_newer_L-503.85Hz_R-511.15Hz_beat-7.3Hz.wav",
+        "frames": 2880000,
+        "peak": 0.10000000149011612,
+        "rms": 0.0707106781223882,
+        "sha256": "0ca59bd766b7980906eec370748d7360126fa946e1363d61dbba9b43b9cb627b"
+      }
+    },
+    {
+      "left_hz": 606.65,
+      "right_hz": 599.35,
+      "beat_hz": 7.3,
+      "signed_beat_hz": -7.3,
+      "reports": [
+        {
+          "family": "newer",
+          "source": "https://consens-us.nl/hemisync/",
+          "center_hz": 603,
+          "signed_beat_hz": -7.3
+        }
+      ],
+      "model": "pure_sine",
+      "id": "newer_L-606.65Hz_R-599.35Hz_beat-7.3Hz",
+      "actual_left_hz": 606.65,
+      "actual_right_hz": 599.35,
+      "actual_beat_hz": 7.2999999999999545,
+      "duration_seconds": 60.0,
+      "left": {
+        "filename": "left-ear_newer_L-606.65Hz_R-599.35Hz_beat-7.3Hz.wav",
+        "frames": 2880000,
+        "peak": 0.10000000149011612,
+        "rms": 0.07071067812232744,
+        "sha256": "447d33ea432402152c3844ea89191114c0daae2b3f27a0872aa81835e2b4fbac"
+      },
+      "right": {
+        "filename": "right-ear_newer_L-606.65Hz_R-599.35Hz_beat-7.3Hz.wav",
+        "frames": 2880000,
+        "peak": 0.10000000149011612,
+        "rms": 0.07071067812231055,
+        "sha256": "b967aac740099b1f2968a3b14a9d27cc4bdf12d4fc6bcc6551bf281aef8f5261"
+      }
+    },
+    {
+      "left_hz": 807.15,
+      "right_hz": 799.85,
+      "beat_hz": 7.3,
+      "signed_beat_hz": -7.3,
+      "reports": [
+        {
+          "family": "newer",
+          "source": "https://consens-us.nl/hemisync/",
+          "center_hz": 803.5,
+          "signed_beat_hz": -7.3
+        }
+      ],
+      "model": "pure_sine",
+      "id": "newer_L-807.15Hz_R-799.85Hz_beat-7.3Hz",
+      "actual_left_hz": 807.15,
+      "actual_right_hz": 799.85,
+      "actual_beat_hz": 7.2999999999999545,
+      "duration_seconds": 60.0,
+      "left": {
+        "filename": "left-ear_newer_L-807.15Hz_R-799.85Hz_beat-7.3Hz.wav",
+        "frames": 2880000,
+        "peak": 0.10000000149011612,
+        "rms": 0.07071067811116205,
+        "sha256": "00c85f974c0e905c15181e873d855c7ba106c075215e171855d1dd8f4e583cb6"
+      },
+      "right": {
+        "filename": "right-ear_newer_L-807.15Hz_R-799.85Hz_beat-7.3Hz.wav",
+        "frames": 2880000,
+        "peak": 0.10000000149011612,
+        "rms": 0.07071067812241175,
+        "sha256": "49fe8e71e88db96c799d6c4ccf87ff90fd5336301646e43dbad678572f96c5e5"
+      }
+    },
+    {
+      "left_hz": 592.0,
+      "right_hz": 608.0,
+      "beat_hz": 16.0,
+      "signed_beat_hz": 16.0,
+      "reports": [
+        {
+          "family": "newer",
+          "source": "https://consens-us.nl/hemisync/",
+          "center_hz": 600,
+          "signed_beat_hz": 16
+        }
+      ],
+      "model": "pure_sine",
+      "id": "newer_L-592Hz_R-608Hz_beat-16Hz",
+      "actual_left_hz": 592.0,
+      "actual_right_hz": 608.0,
+      "actual_beat_hz": 16.0,
+      "duration_seconds": 60.0,
+      "left": {
+        "filename": "left-ear_newer_L-592Hz_R-608Hz_beat-16Hz.wav",
+        "frames": 2880000,
+        "peak": 0.10000000149011612,
+        "rms": 0.07071067823471662,
+        "sha256": "51ff6dd9fc02203c7d6b232f4ec62ca35760a47f43177cc4d239afb9b69cf85e"
+      },
+      "right": {
+        "filename": "right-ear_newer_L-592Hz_R-608Hz_beat-16Hz.wav",
+        "frames": 2880000,
+        "peak": 0.10000000149011612,
+        "rms": 0.07071067833917172,
+        "sha256": "f50a5da41a487686e47c4704b225f90df31196227fc647b16c7e14adabc93822"
+      }
+    },
+    {
+      "left_hz": 747.0,
+      "right_hz": 763.0,
+      "beat_hz": 16.0,
+      "signed_beat_hz": 16.0,
+      "reports": [
+        {
+          "family": "newer",
+          "source": "https://consens-us.nl/hemisync/",
+          "center_hz": 755,
+          "signed_beat_hz": 16
+        }
+      ],
+      "model": "pure_sine",
+      "id": "newer_L-747Hz_R-763Hz_beat-16Hz",
+      "actual_left_hz": 747.0,
+      "actual_right_hz": 763.0,
+      "actual_beat_hz": 16.0,
+      "duration_seconds": 60.0,
+      "left": {
+        "filename": "left-ear_newer_L-747Hz_R-763Hz_beat-16Hz.wav",
+        "frames": 2880000,
+        "peak": 0.10000000149011612,
+        "rms": 0.0707106780613443,
+        "sha256": "b78e1e98709b220d661a1d120bf2196bc3fa5832c8927e18f11be29e5ee80e82"
+      },
+      "right": {
+        "filename": "right-ear_newer_L-747Hz_R-763Hz_beat-16Hz.wav",
+        "frames": 2880000,
+        "peak": 0.10000000149011612,
+        "rms": 0.07071067811499132,
+        "sha256": "6999038f5eb3ea899189e5ac76b8fa7c705ae765fa0a1669a319ae1037b79be0"
+      }
+    },
+    {
+      "left_hz": 892.0,
+      "right_hz": 908.0,
+      "beat_hz": 16.0,
+      "signed_beat_hz": 16.0,
+      "reports": [
+        {
+          "family": "newer",
+          "source": "https://consens-us.nl/hemisync/",
+          "center_hz": 900,
+          "signed_beat_hz": 16
+        }
+      ],
+      "model": "pure_sine",
+      "id": "newer_L-892Hz_R-908Hz_beat-16Hz",
+      "actual_left_hz": 892.0,
+      "actual_right_hz": 908.0,
+      "actual_beat_hz": 16.0,
+      "duration_seconds": 60.0,
+      "left": {
+        "filename": "left-ear_newer_L-892Hz_R-908Hz_beat-16Hz.wav",
+        "frames": 2880000,
+        "peak": 0.10000000149011612,
+        "rms": 0.07071067815203444,
+        "sha256": "4f4104cbb5ff96bb9b21d040c36bbb37c568ff5bc69198a22c9dffe3e271818a"
+      },
+      "right": {
+        "filename": "right-ear_newer_L-892Hz_R-908Hz_beat-16Hz.wav",
+        "frames": 2880000,
+        "peak": 0.10000000149011612,
+        "rms": 0.07071067815203354,
+        "sha256": "16f8574f1f9839066627e805f5a2db6f27b0c0334f00f30522d0723333ce46a5"
+      }
+    },
+    {
+      "left_hz": 502.0,
+      "right_hz": 506.0,
+      "beat_hz": 4.0,
+      "signed_beat_hz": 4.0,
+      "reports": [
+        {
+          "family": "newer",
+          "source": "https://consens-us.nl/hemisync/",
+          "center_hz": 504,
+          "signed_beat_hz": 4
+        }
+      ],
+      "model": "pure_sine",
+      "id": "newer_L-502Hz_R-506Hz_beat-4Hz",
+      "actual_left_hz": 502.0,
+      "actual_right_hz": 506.0,
+      "actual_beat_hz": 4.0,
+      "duration_seconds": 60.0,
+      "left": {
+        "filename": "left-ear_newer_L-502Hz_R-506Hz_beat-4Hz.wav",
+        "frames": 2880000,
+        "peak": 0.10000000149011612,
+        "rms": 0.07071067811370048,
+        "sha256": "939b1a0aceb30d1e37a875ec9dbd2700bd2e3001b475bd31bf8890978ec699c2"
+      },
+      "right": {
+        "filename": "right-ear_newer_L-502Hz_R-506Hz_beat-4Hz.wav",
+        "frames": 2880000,
+        "peak": 0.10000000149011612,
+        "rms": 0.0707106781137626,
+        "sha256": "fef84fed12d3907aab9fe73ad553d7376e9a6825ba9b321cfd1f07f5464d95a4"
+      }
+    },
+    {
+      "left_hz": 753.0,
+      "right_hz": 757.0,
+      "beat_hz": 4.0,
+      "signed_beat_hz": 4.0,
+      "reports": [
+        {
+          "family": "newer",
+          "source": "https://consens-us.nl/hemisync/",
+          "center_hz": 755,
+          "signed_beat_hz": 4
+        }
+      ],
+      "model": "pure_sine",
+      "id": "newer_L-753Hz_R-757Hz_beat-4Hz",
+      "actual_left_hz": 753.0,
+      "actual_right_hz": 757.0,
+      "actual_beat_hz": 4.0,
+      "duration_seconds": 60.0,
+      "left": {
+        "filename": "left-ear_newer_L-753Hz_R-757Hz_beat-4Hz.wav",
+        "frames": 2880000,
+        "peak": 0.10000000149011612,
+        "rms": 0.07071067806130524,
+        "sha256": "1f1ff7220c5d52e8fbfcb515d046826ac32a359462f58a6dbfeed2fce5cc0abc"
+      },
+      "right": {
+        "filename": "right-ear_newer_L-753Hz_R-757Hz_beat-4Hz.wav",
+        "frames": 2880000,
+        "peak": 0.10000000149011612,
+        "rms": 0.07071067811495294,
+        "sha256": "f0ec79223a151acff65e82a5d64c3b29a99afd64d2ed34d6d82a6c7499ae3ec3"
+      }
+    },
+    {
+      "left_hz": 467.0,
+      "right_hz": 483.0,
+      "beat_hz": 16.0,
+      "signed_beat_hz": 16.0,
+      "reports": [
+        {
+          "family": "newer",
+          "source": "https://consens-us.nl/hemisync/",
+          "center_hz": 475,
+          "signed_beat_hz": 16
+        }
+      ],
+      "model": "pure_sine",
+      "id": "newer_L-467Hz_R-483Hz_beat-16Hz",
+      "actual_left_hz": 467.0,
+      "actual_right_hz": 483.0,
+      "actual_beat_hz": 16.0,
+      "duration_seconds": 60.0,
+      "left": {
+        "filename": "left-ear_newer_L-467Hz_R-483Hz_beat-16Hz.wav",
+        "frames": 2880000,
+        "peak": 0.10000000149011612,
+        "rms": 0.07071067811490617,
+        "sha256": "be206e012f9770f7d897365ee44e52042564717c350a8d89aad9ffce5d785e43"
+      },
+      "right": {
+        "filename": "right-ear_newer_L-467Hz_R-483Hz_beat-16Hz.wav",
+        "frames": 2880000,
+        "peak": 0.10000000149011612,
+        "rms": 0.0707106780613788,
+        "sha256": "5ddab76e3de6496db3f7fd0c841846868b8fab28392fad53d82ca31388d4d124"
+      }
+    },
+    {
+      "left_hz": 114.9,
+      "right_hz": 119.5,
+      "beat_hz": 4.6,
+      "signed_beat_hz": 4.6,
+      "reports": [
+        {
+          "family": "observed",
+          "source": "https://thetonegenerator.com/gateway-wave-series",
+          "center_hz": null,
+          "signed_beat_hz": null
+        }
+      ],
+      "model": "pure_sine",
+      "id": "observed_L-114.9Hz_R-119.5Hz_beat-4.6Hz",
+      "actual_left_hz": 114.9,
+      "actual_right_hz": 119.5,
+      "actual_beat_hz": 4.599999999999994,
+      "duration_seconds": 60.0,
+      "left": {
+        "filename": "left-ear_observed_L-114.9Hz_R-119.5Hz_beat-4.6Hz.wav",
+        "frames": 2880000,
+        "peak": 0.10000000149011612,
+        "rms": 0.07071067811259317,
+        "sha256": "810c6695b8f7f82a31f31120b78fda35a8e355cda226908d19eff0c85e428b0b"
+      },
+      "right": {
+        "filename": "right-ear_observed_L-114.9Hz_R-119.5Hz_beat-4.6Hz.wav",
+        "frames": 2880000,
+        "peak": 0.10000000149011612,
+        "rms": 0.07071067811268855,
+        "sha256": "1fba898a57130a54df8d2a9fe71c6e79a4b221d5453cc0f254f2c11184ab0faf"
+      }
+    },
+    {
+      "left_hz": 108.4,
+      "right_hz": 98.2,
+      "beat_hz": 10.2,
+      "signed_beat_hz": -10.2,
+      "reports": [
+        {
+          "family": "observed",
+          "source": "https://thetonegenerator.com/gateway-wave-series",
+          "center_hz": null,
+          "signed_beat_hz": null
+        }
+      ],
+      "model": "pure_sine",
+      "id": "observed_L-108.4Hz_R-98.2Hz_beat-10.2Hz",
+      "actual_left_hz": 108.4,
+      "actual_right_hz": 98.2,
+      "actual_beat_hz": 10.200000000000003,
+      "duration_seconds": 60.0,
+      "left": {
+        "filename": "left-ear_observed_L-108.4Hz_R-98.2Hz_beat-10.2Hz.wav",
+        "frames": 2880000,
+        "peak": 0.10000000149011612,
+        "rms": 0.07071067810364795,
+        "sha256": "8fc88b3efc6cb9c8f62887dc8be2ec06d461284c718105e2d4213b0ef0051ba6"
+      },
+      "right": {
+        "filename": "right-ear_observed_L-108.4Hz_R-98.2Hz_beat-10.2Hz.wav",
+        "frames": 2880000,
+        "peak": 0.10000000149011612,
+        "rms": 0.07071067813270372,
+        "sha256": "72200b3ff221cc2a50bda84c0489a68ecfb1d0700070f1afc48530c69272b182"
+      }
+    },
+    {
+      "left_hz": 298.8,
+      "right_hz": 302.7,
+      "beat_hz": 3.9,
+      "signed_beat_hz": 3.9,
+      "reports": [
+        {
+          "family": "observed",
+          "source": "https://thetonegenerator.com/gateway-wave-series",
+          "center_hz": null,
+          "signed_beat_hz": null
+        }
+      ],
+      "model": "pure_sine",
+      "id": "observed_L-298.8Hz_R-302.7Hz_beat-3.9Hz",
+      "actual_left_hz": 298.8,
+      "actual_right_hz": 302.7,
+      "actual_beat_hz": 3.8999999999999773,
+      "duration_seconds": 60.0,
+      "left": {
+        "filename": "left-ear_observed_L-298.8Hz_R-302.7Hz_beat-3.9Hz.wav",
+        "frames": 2880000,
+        "peak": 0.10000000149011612,
+        "rms": 0.0707106780890415,
+        "sha256": "0586199a81c286720e5d0ee26b9575d7d991eaf97059a7eb300135cd468e791d"
+      },
+      "right": {
+        "filename": "right-ear_observed_L-298.8Hz_R-302.7Hz_beat-3.9Hz.wav",
+        "frames": 2880000,
+        "peak": 0.10000000149011612,
+        "rms": 0.07071067811257006,
+        "sha256": "1d0b976f7b305e51eb8f440fb37538ea91303e771aa12eba55d7d9b4b1cb037c"
+      }
+    },
+    {
+      "left_hz": 110.5,
+      "right_hz": 107.3,
+      "beat_hz": 3.2,
+      "signed_beat_hz": -3.2,
+      "reports": [
+        {
+          "family": "observed",
+          "source": "https://thetonegenerator.com/gateway-wave-series",
+          "center_hz": null,
+          "signed_beat_hz": null
+        }
+      ],
+      "model": "pure_sine",
+      "id": "observed_L-110.5Hz_R-107.3Hz_beat-3.2Hz",
+      "actual_left_hz": 110.5,
+      "actual_right_hz": 107.3,
+      "actual_beat_hz": 3.200000000000003,
+      "duration_seconds": 60.0,
+      "left": {
+        "filename": "left-ear_observed_L-110.5Hz_R-107.3Hz_beat-3.2Hz.wav",
+        "frames": 2880000,
+        "peak": 0.10000000149011612,
+        "rms": 0.07071067811269291,
+        "sha256": "c5b01fd4892bdf0efa2ec2aa5fdf9d1aab06f083b4577df079e0580b71009287"
+      },
+      "right": {
+        "filename": "right-ear_observed_L-110.5Hz_R-107.3Hz_beat-3.2Hz.wav",
+        "frames": 2880000,
+        "peak": 0.10000000149011612,
+        "rms": 0.07071067812144918,
+        "sha256": "fef273f25d9d6b009f5d0d6ef22caa7b5a46c3a66afec22a3d84c88d65ca58b5"
+      }
+    },
+    {
+      "left_hz": 107.6,
+      "right_hz": 110.5,
+      "beat_hz": 2.9,
+      "signed_beat_hz": 2.9,
+      "reports": [
+        {
+          "family": "observed",
+          "source": "https://thetonegenerator.com/gateway-wave-series",
+          "center_hz": null,
+          "signed_beat_hz": null
+        }
+      ],
+      "model": "pure_sine",
+      "id": "observed_L-107.6Hz_R-110.5Hz_beat-2.9Hz",
+      "actual_left_hz": 107.6,
+      "actual_right_hz": 110.5,
+      "actual_beat_hz": 2.9000000000000057,
+      "duration_seconds": 60.0,
+      "left": {
+        "filename": "left-ear_observed_L-107.6Hz_R-110.5Hz_beat-2.9Hz.wav",
+        "frames": 2880000,
+        "peak": 0.10000000149011612,
+        "rms": 0.0707106781036749,
+        "sha256": "7a5c341ab5910bf679185719eff17b0932d5df345e4bed4baff17d50449a4aaa"
+      },
+      "right": {
+        "filename": "right-ear_observed_L-107.6Hz_R-110.5Hz_beat-2.9Hz.wav",
+        "frames": 2880000,
+        "peak": 0.10000000149011612,
+        "rms": 0.07071067811269291,
+        "sha256": "c5b01fd4892bdf0efa2ec2aa5fdf9d1aab06f083b4577df079e0580b71009287"
+      }
+    },
+    {
+      "left_hz": 114.9,
+      "right_hz": 113.6,
+      "beat_hz": 1.3,
+      "signed_beat_hz": -1.3,
+      "reports": [
+        {
+          "family": "observed",
+          "source": "https://thetonegenerator.com/gateway-wave-series",
+          "center_hz": null,
+          "signed_beat_hz": null
+        }
+      ],
+      "model": "pure_sine",
+      "id": "observed_L-114.9Hz_R-113.6Hz_beat-1.3Hz",
+      "actual_left_hz": 114.9,
+      "actual_right_hz": 113.6,
+      "actual_beat_hz": 1.3000000000000114,
+      "duration_seconds": 60.0,
+      "left": {
+        "filename": "left-ear_observed_L-114.9Hz_R-113.6Hz_beat-1.3Hz.wav",
+        "frames": 2880000,
+        "peak": 0.10000000149011612,
+        "rms": 0.07071067811259317,
+        "sha256": "810c6695b8f7f82a31f31120b78fda35a8e355cda226908d19eff0c85e428b0b"
+      },
+      "right": {
+        "filename": "right-ear_observed_L-114.9Hz_R-113.6Hz_beat-1.3Hz.wav",
+        "frames": 2880000,
+        "peak": 0.10000000149011612,
+        "rms": 0.0707106781292085,
+        "sha256": "f81f2bb9612722ad2c8bb5efbf301cdbd746cf6602e18bb965210b9b907280a7"
+      }
+    },
+    {
+      "left_hz": 119.8,
+      "right_hz": 119.4,
+      "beat_hz": 0.4,
+      "signed_beat_hz": -0.4,
+      "reports": [
+        {
+          "family": "observed",
+          "source": "https://thetonegenerator.com/gateway-wave-series",
+          "center_hz": null,
+          "signed_beat_hz": null
+        }
+      ],
+      "model": "pure_sine",
+      "id": "observed_L-119.8Hz_R-119.4Hz_beat-0.4Hz",
+      "actual_left_hz": 119.8,
+      "actual_right_hz": 119.4,
+      "actual_beat_hz": 0.3999999999999915,
+      "duration_seconds": 60.0,
+      "left": {
+        "filename": "left-ear_observed_L-119.8Hz_R-119.4Hz_beat-0.4Hz.wav",
+        "frames": 2880000,
+        "peak": 0.10000000149011612,
+        "rms": 0.07071067813268916,
+        "sha256": "a901f2d61d4fcbccef9dd9a9aa7b04f1e769aa98394e6dd1846b7cdd7c5d028f"
+      },
+      "right": {
+        "filename": "right-ear_observed_L-119.8Hz_R-119.4Hz_beat-0.4Hz.wav",
+        "frames": 2880000,
+        "peak": 0.10000000149011612,
+        "rms": 0.07071067811584954,
+        "sha256": "7f4ac94c0c076c9a6717effcfc9b0056c4b0ea2cfbcd3f48a7a52174190d4948"
+      }
+    },
+    {
+      "left_hz": 61.8,
+      "right_hz": 60.5,
+      "beat_hz": 1.3,
+      "signed_beat_hz": -1.3,
+      "reports": [
+        {
+          "family": "observed",
+          "source": "https://thetonegenerator.com/gateway-wave-series",
+          "center_hz": null,
+          "signed_beat_hz": null
+        }
+      ],
+      "model": "pure_sine",
+      "id": "observed_L-61.8Hz_R-60.5Hz_beat-1.3Hz",
+      "actual_left_hz": 61.8,
+      "actual_right_hz": 60.5,
+      "actual_beat_hz": 1.2999999999999972,
+      "duration_seconds": 60.0,
+      "left": {
+        "filename": "left-ear_observed_L-61.8Hz_R-60.5Hz_beat-1.3Hz.wav",
+        "frames": 2880000,
+        "peak": 0.10000000149011612,
+        "rms": 0.07071067811584922,
+        "sha256": "34f56ff045fcc91a7c87065ef830e8e775f492bea96463612998f84d19302376"
+      },
+      "right": {
+        "filename": "right-ear_observed_L-61.8Hz_R-60.5Hz_beat-1.3Hz.wav",
+        "frames": 2880000,
+        "peak": 0.10000000149011612,
+        "rms": 0.07071067811270741,
+        "sha256": "70247129e632b5983c57841222856a431520a152438cf5ebf232a9a208bebaec"
+      }
+    },
+    {
+      "left_hz": 483.0,
+      "right_hz": 467.0,
+      "beat_hz": 16.0,
+      "signed_beat_hz": -16.0,
+      "reports": [
+        {
+          "family": "observed",
+          "source": "https://thetonegenerator.com/gateway-wave-series",
+          "center_hz": null,
+          "signed_beat_hz": null
+        }
+      ],
+      "model": "pure_sine",
+      "id": "observed_L-483Hz_R-467Hz_beat-16Hz",
+      "actual_left_hz": 483.0,
+      "actual_right_hz": 467.0,
+      "actual_beat_hz": 16.0,
+      "duration_seconds": 60.0,
+      "left": {
+        "filename": "left-ear_observed_L-483Hz_R-467Hz_beat-16Hz.wav",
+        "frames": 2880000,
+        "peak": 0.10000000149011612,
+        "rms": 0.0707106780613788,
+        "sha256": "5ddab76e3de6496db3f7fd0c841846868b8fab28392fad53d82ca31388d4d124"
+      },
+      "right": {
+        "filename": "right-ear_observed_L-483Hz_R-467Hz_beat-16Hz.wav",
+        "frames": 2880000,
+        "peak": 0.10000000149011612,
+        "rms": 0.07071067811490617,
+        "sha256": "be206e012f9770f7d897365ee44e52042564717c350a8d89aad9ffce5d785e43"
+      }
+    },
+    {
+      "left_hz": 608.0,
+      "right_hz": 592.0,
+      "beat_hz": 16.0,
+      "signed_beat_hz": -16.0,
+      "reports": [
+        {
+          "family": "observed",
+          "source": "https://thetonegenerator.com/gateway-wave-series",
+          "center_hz": null,
+          "signed_beat_hz": null
+        }
+      ],
+      "model": "pure_sine",
+      "id": "observed_L-608Hz_R-592Hz_beat-16Hz",
+      "actual_left_hz": 608.0,
+      "actual_right_hz": 592.0,
+      "actual_beat_hz": 16.0,
+      "duration_seconds": 60.0,
+      "left": {
+        "filename": "left-ear_observed_L-608Hz_R-592Hz_beat-16Hz.wav",
+        "frames": 2880000,
+        "peak": 0.10000000149011612,
+        "rms": 0.07071067833917172,
+        "sha256": "f50a5da41a487686e47c4704b225f90df31196227fc647b16c7e14adabc93822"
+      },
+      "right": {
+        "filename": "right-ear_observed_L-608Hz_R-592Hz_beat-16Hz.wav",
+        "frames": 2880000,
+        "peak": 0.10000000149011612,
+        "rms": 0.07071067823471662,
+        "sha256": "51ff6dd9fc02203c7d6b232f4ec62ca35760a47f43177cc4d239afb9b69cf85e"
+      }
+    },
+    {
+      "left_hz": 298.81169921962345,
+      "right_hz": 302.6678822289334,
+      "beat_hz": 3.856183009309973,
+      "signed_beat_hz": 3.856183009309973,
+      "model": "reference_reconstruction",
+      "reports": [
+        {
+          "family": "reference",
+          "source": "Local analysis of user-supplied reference.mp3; analytical approximation."
+        }
+      ],
+      "id": "reference_L-298.811699Hz_R-302.667882Hz_beat-3.856183Hz",
+      "actual_left_hz": 298.81176976798065,
+      "actual_right_hz": 302.6677258133916,
+      "actual_beat_hz": 3.8559560454109487,
+      "duration_seconds": 60.426,
+      "left": {
+        "filename": "left-ear_reference_L-298.811699Hz_R-302.667882Hz_beat-3.856183Hz.wav",
+        "frames": 2900448,
+        "peak": 0.09425712376832962,
+        "rms": 0.06486905643167235,
+        "sha256": "606c99cdadcb5efbcc3551cd5caf6f2a0d2d396f4d7f313eda0fac438b2d9e4b"
+      },
+      "right": {
+        "filename": "right-ear_reference_L-298.811699Hz_R-302.667882Hz_beat-3.856183Hz.wav",
+        "frames": 2900448,
+        "peak": 0.10588741302490234,
+        "rms": 0.07425636885646773,
+        "sha256": "3a470a17cf9c0417597c2a50438b2aaf8c5cbe6381cdb18d30ce7a538660389a"
+      }
+    }
   ],
-  "wobble_hz": 0.6288683679210936,
-  "wobble_phase_depth": 0.1130110774,
-  "tones": [
+  "compatibility_aliases": [
     {
       "filename": "left-ear-tone-01.wav",
-      "measured_hz": 298.81169921962345,
-      "amplitude": 0.0916029,
-      "harmonics": [
-        [
-          0.0490323,
-          2.176
-        ],
-        [
-          0.0237274,
-          1.527
-        ]
-      ],
-      "frequency_hz": 298.81176976798065,
       "frames": 2900448,
-      "rms": 0.06486905643167235,
       "peak": 0.09425712376832962,
+      "rms": 0.06486905643167235,
       "sha256": "606c99cdadcb5efbcc3551cd5caf6f2a0d2d396f4d7f313eda0fac438b2d9e4b"
     },
     {
       "filename": "right-ear-tone-01.wav",
-      "measured_hz": 302.6678822289334,
-      "amplitude": 0.1049952,
-      "harmonics": [
-        [
-          0.0187247,
-          -2.08
-        ],
-        [
-          0.003803,
-          -1.798
-        ]
-      ],
-      "frequency_hz": 302.6677258133916,
       "frames": 2900448,
-      "rms": 0.07425636885646773,
       "peak": 0.10588741302490234,
+      "rms": 0.07425636885646773,
       "sha256": "3a470a17cf9c0417597c2a50438b2aaf8c5cbe6381cdb18d30ce7a538660389a"
     }
-  ],
-  "frequency_difference_hz": 3.8559560454109487
+  ]
 }

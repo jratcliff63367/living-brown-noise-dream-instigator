@@ -9,9 +9,9 @@
     "depth_memory": 0.75,
     "depth_variation": 0.12,
     "exhale_mean_seconds": 0.9500000000000001,
-    "gain_range_db": 11.700000000000001,
-    "hold_mean_seconds": 0.01,
-    "inhale_mean_seconds": 3.85,
+    "gain_range_db": 12.0,
+    "hold_mean_seconds": 0.11,
+    "inhale_mean_seconds": 2.3,
     "long_rest_probability": 0.008,
     "long_rest_scale": 2.2,
     "rest_mean_seconds": 1.7100000000000002,
@@ -26,13 +26,13 @@
     "curve_power": 1.4000000000000001,
     "enabled": true,
     "multiplier_max": 1.0,
-    "multiplier_min": 0.2,
+    "multiplier_min": 0.45,
     "period_max_seconds": 160.0,
     "period_min_seconds": 5.0
   },
-  "breath_evolution_panel_expanded": false,
-  "breath_panel_expanded": false,
-  "brown_motion_panel_expanded": false,
+  "breath_evolution_panel_expanded": true,
+  "breath_panel_expanded": true,
+  "brown_motion_panel_expanded": true,
   "brown_noise": {
     "base_gain_db": 13.25,
     "base_highpass_hz": 11.0,
@@ -59,8 +59,8 @@
     "drift_amount": 97.0,
     "drift_seconds": 60.0,
     "enabled": true,
-    "level_db": -5.0,
-    "presence_max": 60.0,
+    "level_db": -8.0,
+    "presence_max": 70.0,
     "presence_min": 0.0,
     "solo": false,
     "transition_max": 117.0,
@@ -110,17 +110,17 @@
   },
   "dream_motifs_checkbox_checked": true,
   "dual_brown_motion": {
-    "center_distance": 1.7500000000000002,
+    "center_distance": 2.1,
     "enabled": true,
     "evolution_rate": 0.6900000000000001,
-    "layer_amount": 1.31,
+    "layer_amount": 0.97,
     "layer_enabled": true,
-    "sphere_radius": 8.15
+    "sphere_radius": 5.4
   },
   "export_cooldown_enabled": true,
   "export_cooldown_fade_minutes": 182,
-  "export_cooldown_start_minutes": 62,
-  "export_duration_minutes": 60,
+  "export_cooldown_start_minutes": 362,
+  "export_duration_minutes": 480,
   "guided_meditation": {
     "base_directory": "ceremonies/indian/guided-meditation",
     "document": {
@@ -314,13 +314,192 @@
             }
           ],
           "name": "Binaural tone meditation"
+        },
+        {
+          "events": [
+            {
+              "mantra": "female-om-chant.mp3",
+              "mantra_volume": 1.24,
+              "pause_after_mantra_seconds": 0.0,
+              "pause_after_voice_seconds": 20.0,
+              "type": "voice",
+              "voice": "exertion-cooldown-voice-intro.mp3",
+              "voice_volume": 0.7
+            },
+            {
+              "breath_audio": "exertion-cooldown-breathing.mp3",
+              "breath_level_db": 0.0,
+              "curve": "ease_out",
+              "curve_strength": 3.0,
+              "fade_in_seconds": 15.0,
+              "fade_out_seconds": 30.0,
+              "heart_end_bpm": 50.0,
+              "heart_level_db": -2.5,
+              "heart_start_bpm": 110.0,
+              "type": "physiology"
+            },
+            {
+              "duration_seconds": 20.0,
+              "type": "pause"
+            },
+            {
+              "duration_seconds": 5.0,
+              "type": "pause"
+            },
+            {
+              "mantra": "female-om-chant.mp3",
+              "mantra_volume": 0.75,
+              "pause_after_mantra_seconds": 3.0,
+              "pause_after_voice_seconds": 4.0,
+              "type": "voice",
+              "voice": "beats01.mp3",
+              "voice_volume": 1.0
+            },
+            {
+              "mantra": "",
+              "mantra_volume": 0.75,
+              "pause_after_mantra_seconds": 3.0,
+              "pause_after_voice_seconds": 4.0,
+              "type": "voice",
+              "voice": "beats02.mp3",
+              "voice_volume": 1.0
+            },
+            {
+              "brown_base_db": -18.0,
+              "brown_reduction_db": -4.0,
+              "drift_seconds": 90.0,
+              "duration_seconds": 25.0,
+              "fade_in_seconds": 4.0,
+              "fade_out_seconds": 6.0,
+              "left_audio": "tones/left-ear-tone-01.wav",
+              "left_pitch_semitones": 0.0,
+              "left_trim_db": 0.0,
+              "level_db": -9.0,
+              "mode": "right",
+              "motion_depth": 0.0,
+              "pause_after_voice_seconds": 0.0,
+              "pitch_drift_cents": 0.0,
+              "presence_depth_db": 0.0,
+              "preview_seconds": 0.0,
+              "right_audio": "tones/right-ear-tone-01.wav",
+              "right_pitch_semitones": 0.0,
+              "right_trim_db": 0.0,
+              "seed": 137,
+              "type": "tones",
+              "voice": "",
+              "voice_volume": 1.0
+            },
+            {
+              "duration_seconds": 3.0,
+              "type": "pause"
+            },
+            {
+              "mantra": "",
+              "mantra_volume": 0.75,
+              "pause_after_mantra_seconds": 3.0,
+              "pause_after_voice_seconds": 4.0,
+              "type": "voice",
+              "voice": "beats03.mp3",
+              "voice_volume": 1.0
+            },
+            {
+              "brown_base_db": -18.0,
+              "brown_reduction_db": -4.0,
+              "drift_seconds": 90.0,
+              "duration_seconds": 25.0,
+              "fade_in_seconds": 4.0,
+              "fade_out_seconds": 6.0,
+              "left_audio": "tones/left-ear-tone-01.wav",
+              "left_pitch_semitones": 0.0,
+              "left_trim_db": 0.0,
+              "level_db": -9.0,
+              "mode": "left",
+              "motion_depth": 0.0,
+              "pause_after_voice_seconds": 0.0,
+              "pitch_drift_cents": 0.0,
+              "presence_depth_db": 0.0,
+              "preview_seconds": 0.0,
+              "right_audio": "tones/right-ear-tone-01.wav",
+              "right_pitch_semitones": 0.0,
+              "right_trim_db": 0.0,
+              "seed": 137,
+              "type": "tones",
+              "voice": "",
+              "voice_volume": 1.0
+            },
+            {
+              "duration_seconds": 3.0,
+              "type": "pause"
+            },
+            {
+              "mantra": "",
+              "mantra_volume": 0.75,
+              "pause_after_mantra_seconds": 3.0,
+              "pause_after_voice_seconds": 4.0,
+              "type": "voice",
+              "voice": "beats04.mp3",
+              "voice_volume": 1.0
+            },
+            {
+              "brown_base_db": -18.0,
+              "brown_reduction_db": -4.0,
+              "drift_seconds": 90.0,
+              "duration_seconds": 600.0,
+              "fade_in_seconds": 8.0,
+              "fade_out_seconds": 30.0,
+              "left_audio": "tones/left-ear-tone-01.wav",
+              "left_pitch_semitones": 0.0,
+              "left_trim_db": 0.0,
+              "level_db": -9.0,
+              "mode": "meditation",
+              "motion_depth": 0.0,
+              "pause_after_voice_seconds": 5.0,
+              "pitch_drift_cents": 0.0,
+              "presence_depth_db": 0.0,
+              "preview_seconds": 30.0,
+              "right_audio": "tones/right-ear-tone-01.wav",
+              "right_pitch_semitones": 0.0,
+              "right_trim_db": 0.0,
+              "seed": 137,
+              "type": "tones",
+              "voice": "beats05.mp3",
+              "voice_volume": 1.0
+            },
+            {
+              "duration_seconds": 20.0,
+              "type": "pause"
+            },
+            {
+              "allow_ambients": true,
+              "allow_vocals": false,
+              "brown_floor_db": -3.0,
+              "drift_minutes": 4.0,
+              "fade_minutes": 3.0,
+              "include_intro": true,
+              "intro": "long-meditation-intro.mp3",
+              "intro_volume": 1.0,
+              "level_db": -6.0,
+              "manifest": "tones/tones-manifest.json",
+              "mantra": "female-om-chant.mp3",
+              "mantra_volume": 0.35,
+              "motion_depth": 1.0,
+              "motion_minutes": 6.0,
+              "passage_minutes": 30.0,
+              "presence_depth_db": 9.0,
+              "preview_minutes": 480.0,
+              "rest_minutes": 10.0,
+              "transition_mantra": true,
+              "type": "long_tones"
+            }
+          ],
+          "name": "Long binaural meditation"
         }
       ],
       "version": 1
     },
     "enabled": true,
     "expanded": true,
-    "scenario": "Binaural tone meditation"
+    "scenario": "Long binaural meditation"
   },
   "heartbeat": {
     "prominence_evolution_max_seconds": 360.0,
@@ -333,10 +512,10 @@
     "rate_min_bpm": 30.0
   },
   "heartbeat_spatial": {
-    "distance": 1.8288074990540228,
-    "horizontal": -1.2078894602453034,
+    "distance": 2.9086252634921825,
+    "horizontal": 0.8933351155932581,
     "level_db": 19.5,
-    "vertical": 0.12820396659031053
+    "vertical": -0.03367276720563295
   },
   "heartbeat_spatial_panel_expanded": false,
   "meditation": {
@@ -394,7 +573,7 @@
     "heartbeat_level_min_db": 0.0,
     "phase_max_minutes": 37.5,
     "phase_min_minutes": 2.5,
-    "resting_tendency_percent": 42.0
+    "resting_tendency_percent": 34.0
   },
   "metabolism_3d_expanded": true,
   "metabolism_breath_expanded": false,
@@ -417,7 +596,7 @@
   "motif_manual_group_expanded": false,
   "motif_panel_expanded": false,
   "motif_spatial_setup_group_expanded": false,
-  "motion_panel_expanded": false,
+  "motion_panel_expanded": true,
   "noise_panel_expanded": false,
   "organic_motion": {
     "damping_ratio": 1.07,
