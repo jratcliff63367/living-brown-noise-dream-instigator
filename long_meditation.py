@@ -1,9 +1,10 @@
 """Long binaural passages: worker preparation, portable shuffle state, sample-clock playback.
 
-No file access during render. WAVs are decoded only on loader/export workers.
+No file access during render. Tone buffers are synthesized only on loader/export workers.
 State lives in the main application's existing locked export checkpoint.
 """
 from __future__ import annotations
+import tone_synthesis
 import copy
 import json
 import math
@@ -42,23 +43,7 @@ def validate(e):
     return e
 
 def scan_catalog(manifest):
-    manifest=Path(manifest)
-    d=json.loads(manifest.read_text(encoding='utf-8'))
-    if d.get('schema_version')!=2 or not isinstance(d.get('pairs'),list):
-        raise ValueError('Run the full-library generate-tones.py first (version-2 manifest required).')
-    entries={}
-    for p in d['pairs']:
-        key=p['id']
-        if key in entries: raise ValueError('Duplicate tone pair ID: '+key)
-        paths=[]
-        for ear in ('left','right'):
-            name=p[ear]['filename'];path=(manifest.parent/name).resolve()
-            if path.parent!=manifest.parent.resolve(): raise ValueError('Tone filename must be inside the tones directory')
-            paths.append(path)
-        if all(x.is_file() for x in paths):
-            entries[key]=dict(p, paths=paths)
-    if not entries: raise ValueError('No complete tone pairs found beside '+str(manifest))
-    return entries
+    return tone_synthesis.inventory(manifest)
 
 class Bag:
     def __init__(self,keys,state=None,seed=0):
@@ -100,8 +85,9 @@ class Plan:
     spec:dict
     seed:int
 
-def prepare(spec,frames,sr,base,decoder,cancel,seed=0,state=None):
+def prepare(spec,frames,sr,base,decoder,cancel,seed=0,state=None,synthesizer=None):
     spec=validate(spec);catalog=scan_catalog(Path(base)/spec['manifest']);bag=Bag(catalog,state,seed)
+    synth = synthesizer or tone_synthesis.Synthesizer(sr,cancel)
     rng=np.random.default_rng(seed);passages=[];cache={};memory=0
     cue=None
     if spec['transition_mantra']:
@@ -113,13 +99,8 @@ def prepare(spec,frames,sr,base,decoder,cancel,seed=0,state=None):
         if cancel is not None and cancel.is_set(): raise InterruptedError('Cancelled')
         length=min(nominal,frames-at);key=bag.draw()
         if key not in cache:
-            waves=[]
-            for path in catalog[key]['paths']:
-                audio=decoder(path,sr,cancel)
-                wave=np.ascontiguousarray(audio.mean(axis=1),dtype=np.float32)
-                if not len(wave) or not np.isfinite(wave).all() or np.max(np.abs(wave))<1e-8:
-                    raise ValueError('Invalid tone: '+str(path))
-                wave.flags.writeable=False;waves.append(wave);memory+=wave.nbytes
+            waves=[synth.ear(catalog[key],ear) for ear in ('left','right')]
+            memory+=sum(w.nbytes for w in waves)
             if memory>768*1024*1024: raise ValueError('Tone preparation exceeds 768 MB. Increase passage/rest times or shorten export.')
             cache[key]=waves
         track=motion_track(rng,length/sr,spec['drift_minutes']*60,0.)

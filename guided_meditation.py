@@ -10,6 +10,7 @@ from __future__ import annotations
 
 import copy
 import long_meditation as longtones
+import tone_synthesis
 from audio_diagnostics import note as diagnostic_note, trace, asset, open_audio
 import json
 import math
@@ -260,6 +261,7 @@ def prepare_events(events, base_directory, sample_rate, cancel=None, decoder=dec
     diagnostic_note("GUIDED PREPARE REQUEST", base=str(base_directory), base_exists=Path(base_directory).is_dir(), rate=sample_rate, events=events)
     base_directory = project_path(base_directory)
     result, cache = [], {}
+    synthesizer = tone_synthesis.Synthesizer(sample_rate,cancel)
     total_bytes = 0
     def load(filename):
         nonlocal total_bytes
@@ -289,7 +291,7 @@ def prepare_events(events, base_directory, sample_rate, cancel=None, decoder=dec
             frames = max(0, total-sum(item.frames for item in result))
             if frames:
                 plan = longtones.prepare({k:v for k,v in e.items() if not k.startswith('_')},
-                    frames, sample_rate, base_directory, decoder, cancel, seed, tone_state)
+                    frames, sample_rate, base_directory, decoder, cancel, seed, tone_state, synthesizer)
                 result.append(PreparedEvent('long_tones',frames,e,plan,'Long binaural meditation'))
         elif e["type"] == "voice":
             for key, pause in (("mantra", "pause_after_mantra_seconds"), ("voice", "pause_after_voice_seconds")):
@@ -308,7 +310,7 @@ def prepare_events(events, base_directory, sample_rate, cancel=None, decoder=dec
                 if e[pause] > 0:
                     result.append(PreparedEvent("pause", max(1, round(e[pause] * sample_rate)), {"_source_index": e.get("_source_index")}, label="Quiet interval"))
         elif e["type"] == "tones":
-            plan = prepare_tones(e, sample_rate, load)
+            plan = prepare_tones(e, sample_rate, load, lambda filename: synthesizer.filename(filename,base_directory))
             total_bytes += sum(wave.nbytes for wave in (plan.left, plan.right) if wave is not None)
             if total_bytes > 512*1024*1024:
                 raise ValueError("Prepared guided audio exceeds 512 MB; split the sequence")
@@ -734,7 +736,7 @@ def create_panel(parent, mixer, start_audio, save_settings, float_control, saved
             tf.addWidget(QLabel("Mode (movement is used only in meditation mode):")); tf.addWidget(self.tone_mode)
             self.tone_files = {}
             file_form = QFormLayout(); tf.addLayout(file_form)
-            for key, title in (("left_audio", "Left loop WAV"), ("right_audio", "Right loop WAV"),
+            for key, title in (("left_audio", "Left tone / custom WAV"), ("right_audio", "Right tone / custom WAV"),
                                ("voice", "Listening introduction (optional)")):
                 entry = QLineEdit(); entry.editingFinished.connect(save_settings)
                 browse = QPushButton("Browse…")
@@ -790,7 +792,7 @@ def create_panel(parent, mixer, start_audio, save_settings, float_control, saved
             self.long_box = QGroupBox("Long binaural passages — fills remaining export time")
             lf = QFormLayout(self.long_box)
             self.long_files = {}
-            for k,title in [('manifest','Tone manifest'),('intro','Section introduction'),('mantra','Wordless cue')]:
+            for k,title in [('manifest','Optional generator settings manifest'),('intro','Section introduction'),('mantra','Wordless cue')]:
                 w=QLineEdit(longtones.DEFAULTS[k]); w.editingFinished.connect(save_settings)
                 self.long_files[k]=w;lf.addRow(title,w)
             self.long_checks = {}
@@ -1046,7 +1048,7 @@ def create_panel(parent, mixer, start_audio, save_settings, float_control, saved
                 events = [validate_event(e) for e in events]
                 self.load_cancelled = False
                 self.load_error = None
-                self.loading = True; self.status.setText("Preparing guided audio in the background…")
+                self.loading = True; self.status.setText("Preparing voices and synthesizing selected tones in the background…")
                 self.loader = Loader(copy.deepcopy(events), self.base, self,
                                      None if kind == "scenario" else [self.current_event])
                 self.loader.loaded.connect(self.loaded)

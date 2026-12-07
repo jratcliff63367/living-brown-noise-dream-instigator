@@ -1,6 +1,6 @@
 """Sample-clock tone playback for guided meditation; no I/O or Qt here.
 
-The supplied WAVs are unequal, complex tones. We preserve their spectra and
+Generated reference tones are unequal, complex tones. We preserve their spectra and
 offer pitch and stereo motion as sound-design controls, without claiming a
 particular binaural beat frequency. Demo modes use strict channel routing.
 """
@@ -134,7 +134,7 @@ class TonePlan:
     tracks: tuple
 
 
-def prepare_tones(spec, sample_rate, load):
+def prepare_tones(spec, sample_rate, load, synthesize=None):
     """Worker only. load() owns caching, file validation, and memory accounting."""
     mode = spec["mode"]
     loops = []
@@ -142,11 +142,11 @@ def prepare_tones(spec, sample_rate, load):
         if mode in ("left", "right") and ear != mode:
             loops.append(None)
             continue
-        audio = load(spec[ear+"_audio"])
-        if not len(audio):
-            raise ValueError(f"Empty {ear} tone loop")
-        # Decode uses stereo for other events; these generated WAVs are mono.
-        mono = np.ascontiguousarray(np.mean(audio, axis=1), dtype=np.float32)
+        mono = synthesize(spec[ear+"_audio"]) if synthesize is not None else None
+        if mono is None:
+            audio = load(spec[ear+"_audio"])
+            if not len(audio): raise ValueError(f"Empty {ear} tone loop")
+            mono = np.ascontiguousarray(np.mean(audio, axis=1), dtype=np.float32)
         if not np.isfinite(mono).all() or np.max(np.abs(mono)) < 1e-8:
             raise ValueError(f"Invalid or silent {ear} tone loop")
         # Seamless-loop rejection temporarily disabled for recorded-tone testing.
