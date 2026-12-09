@@ -177,7 +177,8 @@
           "transition_mantra": true,
           "include_intro": true,
           "allow_ambients": true,
-          "allow_vocals": false
+          "allow_vocals": false,
+          "use_instruments_as_ambients": true
         }
       ]
     }

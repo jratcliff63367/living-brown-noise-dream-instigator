@@ -369,7 +369,7 @@ class GuidedEngine:
         self.brown_gain = np.ones(0, dtype=np.float32)
         self.tone_player = None
         self.active_tone_index = None
-        self.allow_ambients = self.allow_vocals = False
+        self.allow_ambients = self.allow_vocals = self.use_instruments_as_ambients = False
 
     def start(self, events):
         diagnostic_note("GUIDED START QUEUED", events=len(events), busy=self.busy)
@@ -465,7 +465,7 @@ class GuidedEngine:
         breath_db = np.zeros(count, dtype=np.float32)
         self.heart_active = np.zeros(count, dtype=bool)
         self.heart_resets = np.zeros(count, dtype=bool)
-        self.allow_ambients = self.allow_vocals = False
+        self.allow_ambients = self.allow_vocals = self.use_instruments_as_ambients = False
         written = 0
         while written < count and self.busy:
             e = self.events[self.index]
@@ -494,6 +494,7 @@ class GuidedEngine:
             elif e.kind == "long_tones":
                 self.allow_ambients = e.spec['allow_ambients']
                 self.allow_vocals = e.spec['allow_vocals']
+                self.use_instruments_as_ambients = e.spec['use_instruments_as_ambients']
                 out[sl], self.brown_gain[sl] = self.tone_player.render(self.offset,n)
                 for position, pair in self.tone_player.started:
                     self.journal.put((self.clock+written+position-self.offset,'TONE_PASSAGE',pair))
@@ -799,6 +800,7 @@ def create_panel(parent, mixer, start_audio, save_settings, float_control, saved
             for k,title in [('include_intro','Play mantra and spoken section introduction'),
                             ('transition_mantra','Wordless mantra at each new passage'),
                             ('allow_ambients','Allow ambient effects (uses main ambient enable)'),
+                            ('use_instruments_as_ambients','Use instruments as ambient sources'),
                             ('allow_vocals','Allow random vocal / instrument ceremonies')]:
                 w=QCheckBox(title);w.setChecked(longtones.DEFAULTS[k]);w.toggled.connect(lambda _:save_settings())
                 self.long_checks[k]=w;lf.addRow(w)

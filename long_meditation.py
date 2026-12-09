@@ -19,13 +19,13 @@ DEFAULTS = dict(type='long_tones', manifest='tones/tones-manifest.json',
     level_db=-6., brown_floor_db=-3., motion_depth=1., motion_minutes=6.,
     presence_depth_db=9., drift_minutes=4., mantra_volume=.35,
     intro_volume=1., preview_minutes=480., transition_mantra=True,
-    include_intro=True, allow_ambients=True, allow_vocals=False)
+    include_intro=True, allow_ambients=True, allow_vocals=False, use_instruments_as_ambients=True)
 RANGES = dict(passage_minutes=(5,120),rest_minutes=(0,60),fade_minutes=(.1,15),
     level_db=(-60,6),brown_floor_db=(-12,0),motion_depth=(0,1),motion_minutes=(1,30),
     presence_depth_db=(0,30),drift_minutes=(1,30),mantra_volume=(0,1),
     intro_volume=(0,2),preview_minutes=(5,1440))
 LIVE = {'level_db','brown_floor_db','motion_depth','presence_depth_db','mantra_volume'}
-BOOLS = ('transition_mantra','include_intro','allow_ambients','allow_vocals')
+BOOLS = ('transition_mantra','include_intro','allow_ambients','allow_vocals','use_instruments_as_ambients')
 
 def validate(e):
     if set(e)-set(DEFAULTS): raise ValueError('Unknown long meditation fields: '+str(set(e)-set(DEFAULTS)))

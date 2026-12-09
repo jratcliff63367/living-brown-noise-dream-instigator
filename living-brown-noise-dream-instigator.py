@@ -281,6 +281,7 @@ class ExportShuffleState:
                          if MeditationOrchestrator._performance_category(name) == category}
                 pools.append((category, style_directory, paths))
             pools.append(("ambients", ambient_directory, ambient_paths))
+            pools.append(("ambient-instruments", style_directory, ambient_instrument_paths(style_directory)))
             rows = []
             for category, directory, paths in pools:
                 tiers = {name: curation.tier_for_path(path) for name, path in paths.items()
@@ -345,7 +346,10 @@ class ExportShuffleState:
     def bindings(motif, meditation):
         yield ("ambients:" + ExportShuffleState.file_key(motif.root_directory),
                motif.ambient_priority_bag,
-               {name: asset.path for name, asset in motif.assets.items()})
+               {name: asset.path for name, asset in motif.assets.items() if name not in motif.instrument_keys})
+        yield ("ambient-instruments:" + ExportShuffleState.file_key(motif.root_directory.parent),
+               motif.instrument_ambient_bag,
+               {name: motif.assets[name].path for name in motif.instrument_keys})
         for category, bag in meditation._performance_bags.items():
             yield (category + ":" + ExportShuffleState.file_key(meditation.style_directory),
                    bag, meditation.recording_paths)
@@ -2951,6 +2955,16 @@ class DreamMotif:
         return len(self.ambient_assets) + len(self.layered_assets)
 
 
+def ambient_instrument_paths(style_directory):
+    """Source inventory only; recordings stay in their original folders."""
+    root = Path(style_directory) / 'instruments'
+    if not root.is_dir(): return {}
+    paths = sorted((p for p in root.rglob('*') if p.is_file() and p.suffix.lower()=='.mp3'
+                    and not any('reference' in part.lower() or part.lower()=='stash'
+                                for part in p.relative_to(root).parts[:-1])), key=lambda p:str(p).lower())
+    return {str(p):p for p in paths}
+
+
 class DreamMotifCatalog:
     """
     Fast filesystem catalogue backed by a persistent JSON metadata manifest.
@@ -3282,6 +3296,9 @@ class AudioAssetManager:
             self._cache_bytes -= evicted.byte_size
 
     def _update_manifest(self, prepared: PreparedAudioAsset) -> None:
+        # Additional instrument sources live outside the ambient metadata root.
+        # Their decoded metadata remains in this worker's memory cache.
+        if not prepared.path.is_relative_to(self.root_directory): return
         try:
             stat = prepared.path.stat()
             relative = prepared.path.relative_to(
@@ -4751,6 +4768,7 @@ class DreamMotif3DEngine:
         self.read_position = 0
         self.current_distance = self.state.get().far_distance_calibrated
         self.current_position = np.array([0.0, 0.0, -self.current_distance])
+        self.use_instruments_as_ambients = False
         self._startup = True
         self._wait_limit = self.state.get().startup_rest_seconds
         self.wait_seconds = self._wait_limit
@@ -4776,6 +4794,15 @@ class DreamMotif3DEngine:
         self.ambient_priority_bag = CurationShuffleBag({
             key: curation.tier_for_path(asset.path) for key, asset in self.assets.items()
         }, self.rng)
+        self.instrument_keys = set()
+        for key,path in ambient_instrument_paths(self.root_directory.parent).items():
+            if curation.tier_for_path(path)=='stash': continue
+            self.instrument_keys.add(key)
+            self.assets[key] = DreamMotifAsset(path,0.0,False,False)
+            self.asset_motifs[key] = 'Instrument ambient: '+path.parent.name
+        self.instrument_ambient_bag = CurationShuffleBag({
+            key:curation.tier_for_path(self.assets[key].path) for key in sorted(self.instrument_keys)
+        },self.rng)
         self.failed_keys = set()
         self.pending_key = None
         self.pending_prepared = None
@@ -4822,19 +4849,24 @@ class DreamMotif3DEngine:
             self._short_enabled = spec.featured_events_enabled
             self.pending_key = self.pending_prepared = None
         eligible = {key for key in self.assets if key not in self.failed_keys
+                    and (self.use_instruments_as_ambients or key not in self.instrument_keys)
                     and (spec.featured_events_enabled or key not in self.short_keys)}
         if self.pending_key not in eligible:
             self.pending_key = self.pending_prepared = None
         if not eligible:
             return None, None
-        bag = self.ambient_priority_bag
+        bags = [self.ambient_priority_bag]
+        if self.use_instruments_as_ambients: bags.append(self.instrument_ambient_bag)
         if self.pending_key is None:
-            if not any(key in eligible for names in bag.remaining.values() for key in names):
-                bag.refill()
-            for tier in bag.TIERS:
-                names = [key for key in bag.remaining[tier] if key in eligible]
+            if not any(key in eligible for bag in bags for names in bag.remaining.values() for key in names):
+                for bag in bags: bag.refill()
+            # Honor priority across the combined source pool, not just within each folder.
+            for tier in CurationShuffleBag.TIERS:
+                names = [key for bag in bags for key in bag.remaining[tier] if key in eligible]
                 if names:
-                    self.pending_key = next((key for key in names if key != bag.last_name), names[0])
+                    last = str(self.active_asset.path) if self.active_asset is not None else None
+                    candidates = [key for key in names if key != last] or names
+                    self.pending_key = candidates[int(self.rng.integers(len(candidates)))]
                     break
         asset = self.assets[self.pending_key]
         if self.pending_prepared is None:
@@ -4888,7 +4920,7 @@ class DreamMotif3DEngine:
         self.phase = 'approach'
         self.current_distance = self.passage_far
         key = str(asset.path)
-        bag = self.ambient_priority_bag
+        bag = self.instrument_ambient_bag if key in self.instrument_keys else self.ambient_priority_bag
         bag.take_specific(key)
         self.pending_key = self.pending_prepared = None
         self._journal('AMBIENT_CURATION_DRAW',
@@ -7824,6 +7856,8 @@ class LivingBrownNoiseMixer:
         elapsed_seconds = frame_count / self.sample_rate
         guided_audio, guided_weight, guided_heart, guided_breath, guided_heart_db, guided_breath_db = self.guided.render(frame_count)
         guided_brown_gain = self.guided.brown_gain
+        self.dream_motif_3d.use_instruments_as_ambients = bool(
+            self.guided_enabled and self.guided.allow_ambients and self.guided.use_instruments_as_ambients)
         # Guided mode freezes random performance scheduling after a gentle handoff.
         # Its independent script clock is never governed by export's sleep cooldown.
         target = 1.0 if self.guided_enabled else 0.0
@@ -9153,6 +9187,8 @@ class ExportShuffleStatsDialog(QDialog):
         if exhausted:
             message += "\nExhausted (will refill on next selection): " + ", ".join(exhausted) + "."
         message += result.get("tone_note", "")
+        message += "\nAmbient-instruments is a separate rated bag, used only when long meditation allows instruments as ambient sources."
+        message += "\nAmbient-instruments tracks instrument use as ambient playback separately from ceremonies. It is used only when the long-meditation checkbox is enabled."
         message += "\nTones have one unranked bag; both ears count as one pair. Reset clears it too."
         self.status.setText(message)
 

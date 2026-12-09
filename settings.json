@@ -30,9 +30,9 @@
     "period_max_seconds": 160.0,
     "period_min_seconds": 5.0
   },
-  "breath_evolution_panel_expanded": true,
-  "breath_panel_expanded": true,
-  "brown_motion_panel_expanded": true,
+  "breath_evolution_panel_expanded": false,
+  "breath_panel_expanded": false,
+  "brown_motion_panel_expanded": false,
   "brown_noise": {
     "base_gain_db": 13.25,
     "base_highpass_hz": 11.0,
@@ -71,11 +71,11 @@
     "activity": 0.9,
     "ambient_approach_seconds": 39.0,
     "ambient_clip_fade_seconds": 4.0,
-    "ambient_gap_max_seconds": 120.5,
-    "ambient_gap_min_seconds": 30.0,
+    "ambient_gap_max_seconds": 664.5,
+    "ambient_gap_min_seconds": 301.0,
     "ambient_rest_seconds": 0.0,
     "busy_presence_floor": 0.5,
-    "closest_ambient_distance": 5.4,
+    "closest_ambient_distance": 3.0,
     "coherence": 0.7,
     "distant_gain_db": -42.0,
     "dominant_gain_db": -22.0,
@@ -95,7 +95,7 @@
     "far_distance_calibrated": 19.800000000000004,
     "featured_events_enabled": true,
     "intimacy": 0.2,
-    "motif_calibrated_gain_db": -5.0,
+    "motif_calibrated_gain_db": -3.5,
     "motif_crossfade_seconds": 15.0,
     "motion": 1.0,
     "near_distance": 2.9,
@@ -489,7 +489,8 @@
               "preview_minutes": 480.0,
               "rest_minutes": 10.0,
               "transition_mantra": true,
-              "type": "long_tones"
+              "type": "long_tones",
+              "use_instruments_as_ambients": true
             }
           ],
           "name": "Long binaural meditation"
@@ -498,7 +499,7 @@
       "version": 1
     },
     "enabled": true,
-    "expanded": true,
+    "expanded": false,
     "scenario": "Long binaural meditation"
   },
   "heartbeat": {
@@ -594,9 +595,9 @@
   "motif_conductor_group_expanded": true,
   "motif_guidance_group_expanded": true,
   "motif_manual_group_expanded": false,
-  "motif_panel_expanded": false,
+  "motif_panel_expanded": true,
   "motif_spatial_setup_group_expanded": false,
-  "motion_panel_expanded": true,
+  "motion_panel_expanded": false,
   "noise_panel_expanded": false,
   "organic_motion": {
     "damping_ratio": 1.07,
