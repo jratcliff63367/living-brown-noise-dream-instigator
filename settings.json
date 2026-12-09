@@ -343,6 +343,90 @@
               "type": "pause"
             },
             {
+              "bed_level_db": -4.0,
+              "breath_depth_db": 6.0,
+              "chant_gap_seconds": 60.0,
+              "chants": [
+                "CHANT01.mp3",
+                "CHANT02.mp3",
+                "CHANT03.mp4"
+              ],
+              "cue_offset_seconds": 0.1,
+              "cycles": [
+                {
+                  "exhale_seconds": 7.2,
+                  "hold_seconds": 4.4,
+                  "inhale_seconds": 6.3,
+                  "rest_seconds": 33.2
+                },
+                {
+                  "exhale_seconds": 7.9,
+                  "hold_seconds": 4.1,
+                  "inhale_seconds": 6.8,
+                  "rest_seconds": 25.8
+                },
+                {
+                  "exhale_seconds": 7.2,
+                  "hold_seconds": 3.5,
+                  "inhale_seconds": 5.9,
+                  "rest_seconds": 51.5
+                }
+              ],
+              "humming_fade_in_seconds": 6.0,
+              "humming_fade_out_seconds": 8.0,
+              "humming_volume": 0.7,
+              "mantra": "female-om-chant.mp3",
+              "mantra_volume": 0.75,
+              "paced_exhale_seconds": 7.0,
+              "paced_inhale_seconds": 5.0,
+              "pause_after_mantra_seconds": 3.0,
+              "phase_scale": 1.0,
+              "rest_scale": 1.0,
+              "return_mantra": "female-om-chant.mp3",
+              "solo_intro": "breathing-solo.mp3",
+              "solo_intro_pause_seconds": 3.0,
+              "solo_minutes": 5.0,
+              "spectral_depth": 0.85,
+              "strength": 1.0,
+              "timing": {
+                "closing_voice_after_humming_seconds": 19.4,
+                "end_after_humming_seconds": 43.0,
+                "finish_voice_after_humming_seconds": 0.1,
+                "first_breath_at_seconds": 65.8,
+                "first_breath_intro_at_seconds": 61.0,
+                "how_to_follow_at_seconds": 35.0,
+                "humming_after_intro_seconds": 51.4,
+                "humming_invitation_after_intro_seconds": 49.4,
+                "humming_reminder_after_intro_seconds": 43.2,
+                "rest_voice_after_humming_seconds": 3.8,
+                "settling_voice_after_last_breath_seconds": 7.9
+              },
+              "transition_seconds": 2.0,
+              "type": "tuning",
+              "voice_files": [
+                "TUNING01.mp3",
+                "TUNING02.mp3",
+                "TUNING03.mp3",
+                "TUNING04.mp3",
+                "TUNING05.mp3",
+                "TUNING06.mp3",
+                "TUNING07.mp3",
+                "TUNING08.mp3",
+                "TUNING09.mp3",
+                "TUNING10.mp3",
+                "TUNING11.mp3",
+                "TUNING12.mp3",
+                "TUNING13.mp3",
+                "TUNING14.mp3"
+              ],
+              "voice_volume": 1.0,
+              "width_depth": 0.2
+            },
+            {
+              "duration_seconds": 20.0,
+              "type": "pause"
+            },
+            {
               "duration_seconds": 5.0,
               "type": "pause"
             },
@@ -494,12 +578,97 @@
             }
           ],
           "name": "Long binaural meditation"
+        },
+        {
+          "events": [
+            {
+              "bed_level_db": -4.0,
+              "breath_depth_db": 6.0,
+              "chant_gap_seconds": 60.0,
+              "chants": [
+                "CHANT01.mp3",
+                "CHANT02.mp3",
+                "CHANT03.mp4"
+              ],
+              "cue_offset_seconds": 0.1,
+              "cycles": [
+                {
+                  "exhale_seconds": 7.2,
+                  "hold_seconds": 4.4,
+                  "inhale_seconds": 6.3,
+                  "rest_seconds": 33.2
+                },
+                {
+                  "exhale_seconds": 7.9,
+                  "hold_seconds": 4.1,
+                  "inhale_seconds": 6.8,
+                  "rest_seconds": 25.8
+                },
+                {
+                  "exhale_seconds": 7.2,
+                  "hold_seconds": 3.5,
+                  "inhale_seconds": 5.9,
+                  "rest_seconds": 51.5
+                }
+              ],
+              "humming_fade_in_seconds": 6.0,
+              "humming_fade_out_seconds": 8.0,
+              "humming_volume": 0.7,
+              "mantra": "female-om-chant.mp3",
+              "mantra_volume": 0.75,
+              "paced_exhale_seconds": 7.0,
+              "paced_inhale_seconds": 5.0,
+              "pause_after_mantra_seconds": 3.0,
+              "phase_scale": 1.0,
+              "rest_scale": 1.0,
+              "return_mantra": "female-om-chant.mp3",
+              "solo_intro": "breathing-solo.mp3",
+              "solo_intro_pause_seconds": 3.0,
+              "solo_minutes": 5.0,
+              "spectral_depth": 0.85,
+              "strength": 1.0,
+              "timing": {
+                "closing_voice_after_humming_seconds": 19.4,
+                "end_after_humming_seconds": 43.0,
+                "finish_voice_after_humming_seconds": 0.1,
+                "first_breath_at_seconds": 65.8,
+                "first_breath_intro_at_seconds": 61.0,
+                "how_to_follow_at_seconds": 35.0,
+                "humming_after_intro_seconds": 51.4,
+                "humming_invitation_after_intro_seconds": 49.4,
+                "humming_reminder_after_intro_seconds": 43.2,
+                "rest_voice_after_humming_seconds": 3.8,
+                "settling_voice_after_last_breath_seconds": 7.9
+              },
+              "transition_seconds": 2.0,
+              "type": "tuning",
+              "voice_files": [
+                "TUNING01.mp3",
+                "TUNING02.mp3",
+                "TUNING03.mp3",
+                "TUNING04.mp3",
+                "TUNING05.mp3",
+                "TUNING06.mp3",
+                "TUNING07.mp3",
+                "TUNING08.mp3",
+                "TUNING09.mp3",
+                "TUNING10.mp3",
+                "TUNING11.mp3",
+                "TUNING12.mp3",
+                "TUNING13.mp3",
+                "TUNING14.mp3"
+              ],
+              "voice_volume": 1.0,
+              "width_depth": 0.2
+            }
+          ],
+          "name": "Finding your rhythm"
         }
       ],
       "version": 1
     },
     "enabled": true,
-    "expanded": false,
+    "expanded": true,
     "scenario": "Long binaural meditation"
   },
   "heartbeat": {
@@ -595,7 +764,7 @@
   "motif_conductor_group_expanded": true,
   "motif_guidance_group_expanded": true,
   "motif_manual_group_expanded": false,
-  "motif_panel_expanded": true,
+  "motif_panel_expanded": false,
   "motif_spatial_setup_group_expanded": false,
   "motion_panel_expanded": false,
   "noise_panel_expanded": false,

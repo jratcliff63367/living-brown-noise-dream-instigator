@@ -1,5 +1,7 @@
 from __future__ import annotations
 
+from guided_tuning import blend_controls as blend_guided_breath_controls
+
 import json
 from audio_diagnostics import note as diagnostic_note, trace as diagnostic_trace, open_audio
 import logging
@@ -7864,6 +7866,7 @@ class LivingBrownNoiseMixer:
         end = self.guided_mix + float(np.clip(target - self.guided_mix,
                                              -elapsed_seconds / 5.0, elapsed_seconds / 5.0))
         guided_gate = np.linspace(self.guided_mix, end, frame_count, endpoint=False, dtype=np.float32)
+        guided_mode_gate = guided_gate
         self.guided_mix = end
         ambient_target = 0.0 if self.guided.allow_ambients else target
         vocal_target = 0.0 if self.guided.allow_vocals else target
@@ -8003,8 +8006,8 @@ class LivingBrownNoiseMixer:
         self.breath_mix = float(breath_curve[-1])
         self.heartbeat_mix = float(heartbeat_curve[-1])
 
-        # Recorded breathing is already in guided_audio. Leave background
-        # breathing and heartbeat state/settings running normally.
+        # Keep normal respiration advancing under guided cues. Cooldown's
+        # recorded breathing remains in guided_audio; tuning uses this LBN bed.
         raw_breath = self.breath.generate(frame_count)
         prominence = self.breath_prominence.generate(frame_count)
         if metabolism_values is not None:
@@ -8032,6 +8035,18 @@ class LivingBrownNoiseMixer:
 
         spectral_amount = (
             bounded_breath * breath_spec.spectral_depth
+        )
+        breath_width = bounded_breath * breath_spec.width_depth
+        breath_depth = breath_spec.gain_range_db
+        breath_gain_db = (
+            bounded_breath - 0.5 * breath_curve * prominence
+        ) * breath_depth
+        # The guided sample clock replaces only respiration's gain/spectrum/
+        # width contribution during the three cued breaths. Metabolism, fluid
+        # movement, and the ordinary breath generator continue undisturbed.
+        spectral_amount, breath_width, breath_gain_db = blend_guided_breath_controls(
+            spectral_amount, breath_width, breath_gain_db,
+            self.guided.tuning_modulation, guided_mode_gate,
         )
 
         common_dark, common_bright = self.common.generate(
@@ -8109,7 +8124,7 @@ class LivingBrownNoiseMixer:
         )
 
         correlation = evolving_correlation * correlation_curve
-        correlation -= bounded_breath * breath_spec.width_depth
+        correlation -= breath_width
         np.clip(correlation, 0.0, 1.0, out=correlation)
 
         self.current_correlation = float(correlation[-1])
@@ -8159,11 +8174,6 @@ class LivingBrownNoiseMixer:
         right = mono + (stereo_right - mono) * stereo_curve
 
         stereo = np.column_stack((left, right))
-
-        breath_depth = breath_spec.gain_range_db
-        breath_gain_db = (
-            bounded_breath - 0.5 * breath_curve * prominence
-        ) * breath_depth
 
         stereo *= np.power(
             10.0,
