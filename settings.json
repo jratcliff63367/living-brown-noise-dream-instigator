@@ -71,9 +71,10 @@
     "activity": 0.9,
     "ambient_approach_seconds": 39.0,
     "ambient_clip_fade_seconds": 4.0,
-    "ambient_gap_max_seconds": 664.5,
-    "ambient_gap_min_seconds": 301.0,
+    "ambient_gap_max_seconds": 1800.0,
+    "ambient_gap_min_seconds": 600.0,
     "ambient_rest_seconds": 0.0,
+    "brown_reduction_db": -3.0,
     "busy_presence_floor": 0.5,
     "closest_ambient_distance": 3.0,
     "coherence": 0.7,
@@ -104,6 +105,9 @@
     "radial_response_seconds": 4.0,
     "scene_duration_scale": 0.25,
     "startup_rest_seconds": 367.0,
+    "stereo_balance_version": 1,
+    "stereo_drift": 0.0,
+    "stereo_level_db": -6.0,
     "testing": false,
     "wander_max_seconds": 11.0,
     "wander_min_seconds": 6.0
@@ -668,7 +672,7 @@
       "version": 1
     },
     "enabled": true,
-    "expanded": true,
+    "expanded": false,
     "scenario": "Long binaural meditation"
   },
   "heartbeat": {
@@ -764,7 +768,7 @@
   "motif_conductor_group_expanded": true,
   "motif_guidance_group_expanded": true,
   "motif_manual_group_expanded": false,
-  "motif_panel_expanded": false,
+  "motif_panel_expanded": true,
   "motif_spatial_setup_group_expanded": false,
   "motion_panel_expanded": false,
   "noise_panel_expanded": false,

@@ -3124,6 +3124,7 @@ class DreamMotifCatalog:
 class PreparedAudioAsset:
     path: Path
     mono: np.ndarray
+    stereo: np.ndarray
     duration_seconds: float
     is_layered_event: bool
     byte_size: int
@@ -3282,11 +3283,12 @@ class AudioAssetManager:
         return PreparedAudioAsset(
             path=path,
             mono=mono,
+            stereo=normalized,
             duration_seconds=duration,
             is_layered_event=(
                 duration <= self.layer_threshold_seconds
             ),
-            byte_size=int(mono.nbytes),
+            byte_size=int(mono.nbytes + normalized.nbytes),
         )
 
     def _evict_locked(self) -> None:
@@ -4518,6 +4520,12 @@ class HeartbeatProminenceLimiter:
 
 @dataclass(frozen=True, slots=True)
 class DreamMotifSpatialSpec:
+    # Stereo performance controls; independent of obsolete distance settings.
+    stereo_level_db: float = -6.0
+    brown_reduction_db: float = -3.0
+    stereo_balance_version: int = 1
+    stereo_drift: float = 0.0
+
     enabled: bool = True
 
     # One ambient source: per-clip spatial entrance, nearest point, and exit.
@@ -4585,6 +4593,12 @@ class DreamMotifSpatialSpec:
     event_calibrated_gain_db: float = -16.0
 
     def validated(self) -> "DreamMotifSpatialSpec":
+        if not -12.0 <= self.brown_reduction_db <= 0.0:
+            raise ValueError("invalid ambient brown reduction")
+        if not -80.0 <= self.stereo_level_db <= 6.0:
+            raise ValueError("invalid ambient stereo level")
+        if not 0.0 <= self.stereo_drift <= 1.0:
+            raise ValueError("invalid ambient stereo drift")
         for name in ("startup_rest_seconds", "ambient_rest_seconds", "event_grace_seconds"):
             if not 0.0 <= getattr(self, name) <= 3600.0:
                 raise ValueError(f"invalid {name}")
@@ -4727,7 +4741,7 @@ class DreamMotifSpatialState:
 
 
 class DreamMotif3DEngine:
-    """One non-looping ambient at a time, with its own spatial life cycle.
+    """One non-looping stereo performance at a time, with smooth gain fades.
 
     Wait -> approach -> linger -> recede. The source gain stays calibrated;
     distance attenuation does the expressive fading. Only 10 ms endpoint
@@ -4900,12 +4914,12 @@ class DreamMotif3DEngine:
         # the requested times. Reserve 10% of the recording for its closest point.
         approach = max(0.01, float(spec.ambient_approach_seconds))
         recede = max(0.01, float(spec.fade_out_seconds))
-        scale = min(1.0, duration * 0.90 / (approach + recede))
+        scale = min(1.0, duration * 0.40 / (approach + recede))
         return approach * scale, recede * scale
 
     def _start(self, asset, prepared, spec, quiet):
         self.active_asset = asset
-        self.active_audio = prepared.mono
+        self.active_audio = prepared.stereo
         self.read_position = 0
         self.duration_seconds = len(self.active_audio) / self.sample_rate
         self.approach_seconds, self.recede_seconds = self.passage_times(self.duration_seconds, spec)
@@ -4919,6 +4933,8 @@ class DreamMotif3DEngine:
         self._elevation = float(self.rng.uniform(-0.12, 0.2))
         self._move_elapsed = 0.0
         self._choose_motion(spec)
+        self._stereo_gain = 10.0 ** (spec.stereo_level_db / 20.0)
+        self._stereo_balance = np.ones(2, dtype=np.float64)
         self.phase = 'approach'
         self.current_distance = self.passage_far
         key = str(asset.path)
@@ -4930,14 +4946,14 @@ class DreamMotif3DEngine:
         self._journal('AMBIENT_PASSAGE_START',
             f'asset={asset.path}; duration={self.duration_seconds:.2f}s; '
             f'approach={self.approach_seconds:.2f}s; recede={self.recede_seconds:.2f}s; '
-            f'far={self.passage_far:.2f}m; nearest={self.passage_near:.2f}m')
+            f'playback=stereo; level={spec.stereo_level_db:.2f}dB; drift={spec.stereo_drift:.2f}; brown_reduction={spec.brown_reduction_db:.2f}dB')
 
     def _choose_motion(self, spec):
         self._move_start = np.array([self._azimuth, self._elevation])
-        span = math.radians(80.0) * spec.motion
-        target = float(self.rng.uniform(-span, span)) if spec.motion > 0 else self._azimuth
+        span = math.radians(80.0)
+        target = float(self.rng.uniform(-span, span))
         self._move_target = np.array([target,
-            float(self.rng.uniform(-0.15, 0.25)) * spec.motion if spec.motion > 0 else self._elevation])
+            float(self.rng.uniform(-0.15, 0.25))])
         self._move_elapsed = 0.0
         self._move_duration = float(self.rng.uniform(spec.wander_min_seconds, spec.wander_max_seconds))
         self._motion_settings = (spec.motion, spec.wander_min_seconds, spec.wander_max_seconds)
@@ -4977,7 +4993,7 @@ class DreamMotif3DEngine:
         if self.active_asset is not None:
             self._journal('AMBIENT_INTERRUPTED' if interrupted else 'AMBIENT_PASSAGE_END',
                           f'asset={self.active_asset.path}; played={self.read_position / self.sample_rate:.2f}s; '
-                          f'duration={self.duration_seconds:.2f}s; end_distance={self.current_distance:.2f}m')
+                          f'duration={self.duration_seconds:.2f}s; playback=stereo')
         self.active_asset = self.active_audio = None
         self.read_position = 0
         self.phase = 'waiting'
@@ -5061,7 +5077,7 @@ class DreamMotif3DEngine:
 
     def _update_status(self):
         self.current_status = (f'{self.playback_label}\n'
-            f'Distance {self.current_distance:.2f} m; elapsed {self.read_position / self.sample_rate:.1f} s; '
+            f'Stereo playback; elapsed {self.read_position / self.sample_rate:.1f} s; '
             f'next gap {self.wait_seconds:.1f} s\n'
             f'One ambient source; priority cycle {self.ambient_priority_bag.cycle}; '
             f'{len(self.failed_keys)} unavailable file(s)')
@@ -5069,12 +5085,15 @@ class DreamMotif3DEngine:
     def generate(self, frame_count, enabled, metabolism_activity=0.0):
         # Match native spatial cadence in both realtime and large export chunks.
         output = np.zeros((frame_count, 2), dtype=np.float32)
+        self.presence_envelope = np.zeros(frame_count, dtype=np.float32)
         for offset in range(0, frame_count, self.renderer.frame_size):
             count = min(self.renderer.frame_size, frame_count - offset)
             output[offset:offset + count] = self._render_piece(count, enabled, metabolism_activity)
+            self.presence_envelope[offset:offset + count] = self._piece_presence
         return output
 
     def _render_piece(self, frame_count, enabled, metabolism_activity=0.0):
+        self._piece_presence = np.zeros(frame_count, dtype=np.float32)
         spec = self.state.get()
         self.render_elapsed_seconds += frame_count / self.sample_rate
         silence = np.zeros((frame_count, 2), dtype=np.float32)
@@ -5132,15 +5151,36 @@ class DreamMotif3DEngine:
             self._start(asset, prepared, spec, quiet)
         start = self.read_position
         take = min(frame_count, len(self.active_audio) - start)
-        self._position(start / self.sample_rate, take / self.sample_rate, spec)
-        mono = np.zeros(frame_count, dtype=np.float32)
         indices = start + np.arange(take)
-        # Click protection only. The entire perceptual entrance/exit is spatial.
-        edge = max(1.0, self.sample_rate * 0.01)
-        ramp = np.minimum(np.clip(indices / edge, 0, 1),
-                          np.clip((len(self.active_audio) - 1 - indices) / edge, 0, 1))
-        mono[:take] = self.active_audio[start:start + take] * ramp
-        output = self.source.process_mono(mono * 10.0 ** (spec.motif_calibrated_gain_db / 20.0))
+        duration_frames = len(self.active_audio)
+        # Smooth gain fades, with a sustained foreground plateau. Never stretch,
+        # filter, downmix or route the recording through the mono HRTF source.
+        entrance = self._smoothstep5(indices / max(1.0, self.approach_seconds*self.sample_rate))
+        exit_curve = self._smoothstep5((duration_frames-1-indices) / max(1.0, self.recede_seconds*self.sample_rate))
+        envelope = np.minimum(entrance, exit_curve)
+        self._piece_presence[:take] = envelope
+        elapsed = start / self.sample_rate
+        remaining = (duration_frames-start) / self.sample_rate
+        self.phase = ('fade in' if elapsed < self.approach_seconds else
+                      'fade out' if remaining <= self.recede_seconds else 'foreground')
+        # Reuse the existing random movement clock, preserving scheduling RNG use.
+        self._move_elapsed += take / self.sample_rate
+        u = float(self._smoothstep5(self._move_elapsed / self._move_duration))
+        angles = self._move_start + (self._move_target-self._move_start)*u
+        self._azimuth, self._elevation = map(float, angles)
+        if self._move_elapsed >= self._move_duration:
+            self._choose_motion(spec)
+        # Optional gentle stereo balance; channels never cross-feed or collapse.
+        pan = float(np.clip(self._azimuth / math.radians(80.0), -1, 1)) * spec.stereo_drift
+        balance = np.array([1.0-max(0.0,pan)*0.4, 1.0+min(0.0,pan)*0.4])
+        gains = np.linspace(self._stereo_balance, balance, take, endpoint=False)
+        self._stereo_balance = balance
+        target = 10.0 ** (spec.stereo_level_db / 20.0)
+        # Block-size-independent smoothing for real-time slider changes.
+        level = target + (self._stereo_gain-target)*np.exp(-np.arange(take)/(0.05*self.sample_rate))
+        self._stereo_gain = target + (self._stereo_gain-target)*math.exp(-take/(0.05*self.sample_rate))
+        output = np.zeros((frame_count,2),dtype=np.float32)
+        output[:take] = self.active_audio[start:start+take] * gains * (envelope*level)[:,None]
         self.read_position += take
         if self.read_position >= len(self.active_audio):
             self._finish(spec)
@@ -8247,9 +8287,38 @@ class LivingBrownNoiseMixer:
             * brown_motion_spec.layer_amount
         )
 
+        # Suppress every dream-motif path (beds, events, and manual audition)
+        # throughout ceremony entrance, performance, and final disappearance.
+        # Use block occupancy, not loudness or the final active state.
+        ambient_audio = np.zeros((frame_count, 2), dtype=np.float32)
+        ambient_presence = np.zeros(frame_count, dtype=np.float32)
+        self.dream_motif_3d.render_elapsed_seconds = (self.guided.clock-frame_count) / self.sample_rate
+        if not performances_finished and not ambient_frozen:
+            ambient_audio = self.dream_motif_3d.generate(
+                frame_count,
+                enabled=(modes.dream_motifs_enabled and (not self.meditation.blocks_motifs or (self.guided.allow_ambients and not self.guided.allow_vocals))),
+                metabolism_activity=self.current_metabolism_activity,
+            )
+            ambient_presence = self.dream_motif_3d.presence_envelope.copy()
+            if performance_gain is not None:
+                ambient_audio *= performance_gain[:, None]
+                ambient_presence *= performance_gain
+            ambient_audio *= (1.0 - ambient_gate)[:, None]
+            ambient_presence *= (1.0 - ambient_gate)
+
+
+        # Follow the passage envelope, not waveform loudness: no pumping with notes.
+        # Smooth live level edits; gate/cooldown already scales the presence above.
+        target_duck = self.dream_motif_spatial_state.get().brown_reduction_db
+        previous_duck = getattr(self, '_ambient_brown_db', target_duck)
+        duck_db = target_duck + (previous_duck-target_duck) * np.exp(
+            -np.arange(1, frame_count+1)/(0.25*self.sample_rate))
+        self._ambient_brown_db = float(duck_db[-1])
+        ambient_brown_gain = np.power(10.0, duck_db*ambient_presence/20.0)
+
         # The same continuously evolving meditation gain applies to ALL brown
         # sources and, below, the heartbeat. No gong/bowl-specific branching.
-        stereo *= (brown_ceremony_gain * guided_brown_gain)[:, np.newaxis]
+        stereo *= (brown_ceremony_gain * guided_brown_gain * ambient_brown_gain)[:, np.newaxis]
 
         heartbeat = self.heartbeat.generate(frame_count)
         manual_heartbeat_position_spec = (
@@ -8304,6 +8373,7 @@ class LivingBrownNoiseMixer:
             heartbeat
             * heartbeat_curve
             * heartbeat_level
+            * ambient_brown_gain
             * brown_ceremony_gain
             * guided_brown_gain
         )
@@ -8338,19 +8408,7 @@ class LivingBrownNoiseMixer:
         stereo += spatial_heartbeat + guided_heartbeat_stereo
 
 
-        # Suppress every dream-motif path (beds, events, and manual audition)
-        # throughout ceremony entrance, performance, and final disappearance.
-        # Use block occupancy, not loudness or the final active state.
-        if not performances_finished and not ambient_frozen:
-            ambient_audio = self.dream_motif_3d.generate(
-                frame_count,
-                enabled=(modes.dream_motifs_enabled and (not self.meditation.blocks_motifs or (self.guided.allow_ambients and not self.guided.allow_vocals))),
-                metabolism_activity=self.current_metabolism_activity,
-            )
-            if performance_gain is not None:
-                ambient_audio *= performance_gain[:, None]
-            ambient_audio *= (1.0 - ambient_gate)[:, None]
-            stereo += ambient_audio
+        stereo += ambient_audio
 
         # Already spatialized at the native Steam frame cadence above.
         stereo += meditation_audio
@@ -8359,7 +8417,7 @@ class LivingBrownNoiseMixer:
         bass_audio, bass_solo = self.deep_bass.generate(frame_count)
         # Bass belongs to the bed and follows ceremony attenuation. Solo removes
         # that attenuation for an honest isolated audition; other states keep running.
-        bass_audio *= (brown_ceremony_gain * guided_brown_gain * (1. - bass_solo) + bass_solo)[:, None]
+        bass_audio *= (brown_ceremony_gain * guided_brown_gain * ambient_brown_gain * (1. - bass_solo) + bass_solo)[:, None]
         stereo = stereo * (1. - bass_solo[:, None]) + bass_audio
 
         # Guided voice and recorded breathing retain their stereo image; no ceremony ducking.
@@ -9462,7 +9520,7 @@ class MainWindow(QMainWindow):
         )
 
         self.motif_3d_enabled_checkbox = QCheckBox(
-            "Enable single-source ambient playback"
+            "Enable stereo ambient playback"
         )
         self.motif_3d_enabled_checkbox.setChecked(
             motif_spatial_spec.enabled
@@ -9474,7 +9532,7 @@ class MainWindow(QMainWindow):
         )
         self.motif_force_exchange_button.setToolTip(
             "Skip the wait before the next ambient. An active clip finishes its "
-            "spatial exit first; clips never overlap."
+            "fade-out first; clips never overlap."
         )
         motif_conductor_form.addRow(
             "",
@@ -9483,7 +9541,7 @@ class MainWindow(QMainWindow):
 
         self.motif_calibration_button = QToolButton()
         self.motif_calibration_button.setText(
-            "Baseline spatial calibration"
+            "Ambient playback and timing"
         )
         self.motif_calibration_button.setCheckable(True)
         self.motif_calibration_button.setChecked(
@@ -9522,7 +9580,7 @@ class MainWindow(QMainWindow):
 
         self.motif_spatial_setup_button = QToolButton()
         self.motif_spatial_setup_button.setText(
-            "Spatial exit"
+            "Fade out"
         )
         self.motif_spatial_setup_button.setCheckable(True)
         self.motif_spatial_setup_button.setChecked(
@@ -9561,7 +9619,7 @@ class MainWindow(QMainWindow):
 
         self.motif_guidance_button = QToolButton()
         self.motif_guidance_button.setText(
-            "Ambient presence and motion"
+            "Stereo drift and clip options"
         )
         self.motif_guidance_button.setCheckable(True)
         self.motif_guidance_button.setChecked(
@@ -9731,41 +9789,22 @@ class MainWindow(QMainWindow):
             self._motif_parameter_controls[field_name] = control
             return control
 
-        self.motif_far_distance_calibrated_control = (
-            add_motif_spatial_control(
-                motif_calibration_form,
-                "Far distance:",
-                "far_distance_calibrated",
-                0.1,
-                80.0,
-                0.10,
-                2,
-                " m",
-            )
-        )
-        self.motif_closest_ambient_control = add_motif_spatial_control(
-            motif_calibration_form,
-            "Closest ambient approach:",
-            "closest_ambient_distance",
-            0.0,
-            20.0,
-            0.10,
-            2,
-            " m",
-        )
         self.motif_ambient_gain_control = add_motif_spatial_control(
             motif_calibration_form,
-            "Ambient calibrated gain:",
-            "motif_calibrated_gain_db",
+            "Ambient foreground level:",
+            "stereo_level_db",
             -60.0,
             0.0,
             0.5,
             1,
             " dB",
         )
+        add_motif_spatial_control(
+            motif_calibration_form, "Brown bed during ambient (LIVE):",
+            "brown_reduction_db", -12.0, 0.0, 0.5, 1, " dB")
         self.motif_approach_duration_control = add_motif_spatial_control(
             motif_calibration_form,
-            "Spatial entrance duration:",
+            "Fade-in duration:",
             "ambient_approach_seconds",
             5.0,
             600.0,
@@ -9782,19 +9821,18 @@ class MainWindow(QMainWindow):
                                  'ambient_gap_min_seconds', 0, 600, 0.5, 1, ' s')
         add_motif_spatial_control(motif_calibration_form, 'Ambient gap maximum:',
                                  'ambient_gap_max_seconds', 0, 1800, 0.5, 1, ' s')
-        add_motif_spatial_control(motif_calibration_form, '3D movement minimum:',
+        add_motif_spatial_control(motif_calibration_form, 'Drift transition minimum:',
                                  'wander_min_seconds', 1, 600, 1, 0, ' s')
-        add_motif_spatial_control(motif_calibration_form, '3D movement maximum:',
+        add_motif_spatial_control(motif_calibration_form, 'Drift transition maximum:',
                                  'wander_max_seconds', 1, 600, 1, 0, ' s')
-        add_motif_spatial_control(motif_calibration_form, 'Minimum presence during busy phases:',
-                                 'busy_presence_floor', 0, 1, 0.01, 2, '')
+
 
         self.motif_approach_duration_control.setToolTip(
-            "Every clip starts at Far distance. Entrance and exit times are scaled "
-            "proportionally if they exceed 90% of the clip length. Applied at the next clip.")
+            "Smooth entrance to the foreground level. Short recordings scale both fades "
+            "to occupy at most 40% of the sample. Applied at the next clip.")
         self.motif_fade_out_control = add_motif_spatial_control(
             motif_spatial_setup_form,
-            "Spatial exit duration:",
+            "Fade-out duration:",
             "fade_out_seconds",
             1.0,
             1800.0,
@@ -9805,7 +9843,7 @@ class MainWindow(QMainWindow):
 
 
         self.motif_testing_checkbox = QCheckBox(
-            "Testing — skip gaps, preserve full spatial journeys"
+            "Testing — skip gaps, preserve full recordings"
         )
         self.motif_testing_checkbox.setChecked(
             motif_spatial_spec.testing
@@ -9825,21 +9863,17 @@ class MainWindow(QMainWindow):
             "",
             self.motif_featured_events_checkbox,
         )
-        self.motif_presence_control = add_motif_spatial_control(
-            motif_guidance_form,
-            "Presence:", "presence", 0.0, 1.0, 0.01, 2
-        )
         self.motif_motion_control = add_motif_spatial_control(
-            motif_guidance_form,
-            "Lateral motion:", "motion", 0.0, 1.0, 0.01, 2
-        )
-
-        self.motif_presence_control.setToolTip(
-            "Sets how close each clip comes. 1 reaches Closest ambient approach; "
-            "lower values keep it farther away. Sampled at each clip's start.")
+            motif_guidance_form, "Gentle stereo drift:", "stereo_drift", 0.0, 1.0, 0.01, 2)
+        self.motif_motion_control.setToolTip(
+            "0 preserves the original balance exactly. Optional slow balance changes "
+            "retain separate left/right channels; this is not full 3D HRTF positioning.")
         self.motif_fade_out_control.setToolTip(
-            "Recede beyond Far distance to near-silence at the actual recording end. Short clips scale "
-            "entrance and exit together; no sample is cut short. Applied at the next clip.")
+            "Smooth fade to zero at the recording's end. Short clips scale both fades; "
+            "no recording is cut short.")
+        # The old mono spatial laboratory is retired from the ambient interface.
+        self.motif_manual_button.hide()
+        self.motif_manual_panel.hide()
         self.motif_3d_status_label = QLabel("")
         self.motif_3d_status_label.setWordWrap(True)
         motif_guidance_form.addRow(
@@ -13776,6 +13810,13 @@ def build_application() -> tuple[QApplication, MainWindow]:
         "dream_motif_spatial",
         {},
     )
+    # One-time upgrade of the previous default; preserve custom levels and timing.
+    dream_motif_spatial_data = dict(dream_motif_spatial_data)
+    if not dream_motif_spatial_data.get("stereo_balance_version", 0):
+        if dream_motif_spatial_data.get("stereo_level_db", -12.0) == -12.0:
+            dream_motif_spatial_data["stereo_level_db"] = -6.0
+        dream_motif_spatial_data.setdefault("brown_reduction_db", -3.0)
+        dream_motif_spatial_data["stereo_balance_version"] = 1
     try:
         dream_motif_spatial_spec = DreamMotifSpatialSpec(
             **{
