@@ -211,6 +211,7 @@ class TonePlayback:
         frames = offset+np.arange(count, dtype=np.float64)
         seconds = frames/sr
         env = smooth(seconds/e["fade_in_seconds"])*smooth((p.frames-1-frames)/(sr*e["fade_out_seconds"]))
+        self.tone_presence = env.astype(np.float32)
         c = self.controls(count)
         actual = np.maximum(0.0, (frames-p.meditation_start)/sr)
         dynamic = (smooth(actual/min(30.0, e["duration_seconds"]/3.0))

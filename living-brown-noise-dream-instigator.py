@@ -5350,6 +5350,7 @@ class BaseBrownFluidStereo:
 
 @dataclass(frozen=True)
 class DeepBassSpec:
+    tone_presence_percent: float = 0.0
     enabled: bool = False
     solo: bool = False
     a_low_hz: float = 25.0
@@ -5383,7 +5384,7 @@ DEEP_BASS_LIMITS = (
     ('level_db', -60., 0.), ('presence_min', 0., 100.),
     ('presence_max', 0., 100.), ('transition_min', 2., 600.),
     ('transition_max', 2., 600.), ('drift_seconds', 5., 600.),
-    ('drift_amount', 0., 100.),
+    ('drift_amount', 0., 100.), ('tone_presence_percent', 0., 100.),
 )
 
 
@@ -8415,6 +8416,14 @@ class LivingBrownNoiseMixer:
 
 
         bass_audio, bass_solo = self.deep_bass.generate(frame_count)
+        target_bass_remaining = self.deep_bass_state.get().tone_presence_percent / 100.0
+        previous = getattr(self, '_tone_bass_remaining', target_bass_remaining)
+        remaining = target_bass_remaining + (previous-target_bass_remaining)*np.exp(
+            -np.arange(1,frame_count+1)/(3.0*self.sample_rate))
+        self._tone_bass_remaining = float(remaining[-1])
+        # Passage envelope only: deep bass stays suppressed through quiet tone troughs.
+        tone_bass_gain = 1.0-self.guided.tone_presence*(1.0-remaining)
+        bass_audio *= tone_bass_gain[:,None]
         # Bass belongs to the bed and follows ceremony attenuation. Solo removes
         # that attenuation for an honest isolated audition; other states keep running.
         bass_audio *= (brown_ceremony_gain * guided_brown_gain * ambient_brown_gain * (1. - bass_solo) + bass_solo)[:, None]
@@ -10954,7 +10963,7 @@ class MainWindow(QMainWindow):
                   "Source B lower frequency", "Source B upper frequency",
                   "Overall level", "Minimum presence", "Maximum presence",
                   "Presence transition minimum", "Presence transition maximum",
-                  "Stereo drift timescale", "Stereo drift amount"]
+                  "Stereo drift timescale", "Stereo drift amount", "Deep bass during tones (0 = silent)"]
         self.deep_bass_controls = {}
         for (name, low, high), label in zip(DEEP_BASS_LIMITS, labels):
             suffix = " Hz" if name.endswith('_hz') else (" dBFS" if name == 'level_db' else

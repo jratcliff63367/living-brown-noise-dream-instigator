@@ -532,6 +532,7 @@ class GuidedEngine:
                 self.stopping = [0, max(1, round(value * self.sample_rate))]
         out = np.zeros((count, 2), dtype=np.float32)
         self.brown_gain = np.ones(count, dtype=np.float32)
+        self.tone_presence = np.zeros(count, dtype=np.float32)
         self.tuning_modulation = None
         weight = np.zeros(count, dtype=np.float32)
         heart = np.zeros(count, dtype=np.float32)
@@ -581,11 +582,13 @@ class GuidedEngine:
                 self.allow_vocals = e.spec['allow_vocals']
                 self.use_instruments_as_ambients = e.spec['use_instruments_as_ambients']
                 out[sl], self.brown_gain[sl] = self.tone_player.render(self.offset,n)
+                self.tone_presence[sl] = self.tone_player.tone_presence
                 for position, pair in self.tone_player.started:
                     self.journal.put((self.clock+written+position-self.offset,'TONE_PASSAGE',pair))
                 self.tone_player.started.clear()
             elif e.kind == "tones":
                 out[sl], self.brown_gain[sl] = self.tone_player.render(self.offset, n)
+                self.tone_presence[sl] = self.tone_player.tone_presence
                 for mark, message in ((e.audio.voice_start, "Fifth narration"),
                                       (e.audio.meditation_start, "Evolving tone meditation")):
                     if e.spec["mode"] == "meditation" and self.offset <= mark < self.offset+n:
@@ -644,6 +647,7 @@ class GuidedEngine:
             attack = ease((pos + np.arange(count)) / length)
             out *= attack[:, None]
             weight *= attack
+            self.tone_presence *= attack
             self.brown_gain = 1 + (self.brown_gain-1)*attack
             if self.tuning_modulation is not None:
                 self.tuning_modulation.weight *= attack
@@ -653,6 +657,7 @@ class GuidedEngine:
             release = 1 - ease((pos + np.arange(count)) / length)
             out *= release[:, None]
             weight *= release
+            self.tone_presence *= release
             self.brown_gain = 1.0 + (self.brown_gain-1.0)*release
             if self.tuning_modulation is not None:
                 self.tuning_modulation.weight *= release
@@ -987,6 +992,7 @@ def create_panel(parent, mixer, start_audio, save_settings, float_control, saved
                 self.long_checks[k]=w;lf.addRow(w)
             self.long_controls={}
             titles={'passage_minutes':'Passage length','rest_minutes':'Brown-noise rest',
+                'low_carrier_boost_db':'Low-frequency tone boost (LIVE)',
                 'fade_minutes':'Entrance / exit fade','level_db':'Tone level (LIVE)',
                 'brown_floor_db':'Minimum brown level (LIVE)', 'motion_depth':'Ear exchange depth (LIVE)',
                 'motion_minutes':'Ear exchange cycle','presence_depth_db':'Tone ebb depth (LIVE)',
@@ -998,7 +1004,7 @@ def create_panel(parent, mixer, start_audio, save_settings, float_control, saved
                 w=float_control(minimum=lo,maximum=hi,step=step,value=longtones.DEFAULTS[k],decimals=2,suffix=suffix,
                     on_change=lambda value,key=k:self.long_changed(key,value))
                 self.long_controls[k]=w;lf.addRow(titles[k],w)
-            text=QLabel('Timing/files/checkboxes apply next run. Level, brown floor, movement depth, ebb depth and cue gain are LIVE. Export uses its duration, not interactive length. Brown floor is relative to your normal bed; -3 dB is a modest reduction.')
+            text=QLabel('Timing/files/checkboxes apply next run. Level, low-frequency boost, brown floor, movement depth, ebb depth and cue gain are LIVE. Low-frequency boost is full at 100 Hz and below, tapering to zero at 300 Hz. Brown attenuation holds steady between entrance and exit fades. Export uses its duration, not interactive length. Brown floor is relative to your normal bed; -3 dB is a modest reduction.')
             text.setWordWrap(True);lf.addRow(text);body.addWidget(self.long_box)
             self.long_test=QPushButton('Test long passages now (skip all introductions)')
             self.long_test.clicked.connect(lambda:self.run_test('long_now'));body.addWidget(self.long_test)

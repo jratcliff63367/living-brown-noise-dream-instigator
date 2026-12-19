@@ -17,14 +17,14 @@ DEFAULTS = dict(type='long_tones', manifest='tones/tones-manifest.json',
     intro='long-meditation-intro.mp3', mantra='female-om-chant.mp3',
     passage_minutes=30., rest_minutes=10., fade_minutes=3.,
     level_db=-6., brown_floor_db=-3., motion_depth=1., motion_minutes=6.,
-    presence_depth_db=9., drift_minutes=4., mantra_volume=.35,
+    presence_depth_db=3., low_carrier_boost_db=6., drift_minutes=4., mantra_volume=.35,
     intro_volume=1., preview_minutes=480., transition_mantra=True,
     include_intro=True, allow_ambients=True, allow_vocals=False, use_instruments_as_ambients=True)
 RANGES = dict(passage_minutes=(5,120),rest_minutes=(0,60),fade_minutes=(.1,15),
     level_db=(-60,6),brown_floor_db=(-12,0),motion_depth=(0,1),motion_minutes=(1,30),
-    presence_depth_db=(0,30),drift_minutes=(1,30),mantra_volume=(0,1),
+    low_carrier_boost_db=(0,12),presence_depth_db=(0,30),drift_minutes=(1,30),mantra_volume=(0,1),
     intro_volume=(0,2),preview_minutes=(5,1440))
-LIVE = {'level_db','brown_floor_db','motion_depth','presence_depth_db','mantra_volume'}
+LIVE = {'low_carrier_boost_db','level_db','brown_floor_db','motion_depth','presence_depth_db','mantra_volume'}
 BOOLS = ('transition_mantra','include_intro','allow_ambients','allow_vocals','use_instruments_as_ambients')
 
 def validate(e):
@@ -74,7 +74,7 @@ class Passage:
     left:object
     right:object
     presence:object
-    cue:bool
+    cue:bool;boost_weight:float=0.0
 
 @dataclass
 class Plan:
@@ -104,13 +104,16 @@ def prepare(spec,frames,sr,base,decoder,cancel,seed=0,state=None,synthesizer=Non
             if memory>768*1024*1024: raise ValueError('Tone preparation exceeds 768 MB. Increase passage/rest times or shorten export.')
             cache[key]=waves
         track=motion_track(rng,length/sr,spec['drift_minutes']*60,0.)
-        passages.append(Passage(at,at+length,key,*cache[key],track,len(passages)>0))
+        center=(catalog[key]['left_hz']+catalog[key]['right_hz'])/2
+        # Full boost at/below 100 Hz, taper in log frequency to zero at 300 Hz.
+        boost_weight=float(np.clip(math.log(300/max(center,1))/math.log(3),0,1))
+        passages.append(Passage(at,at+length,key,*cache[key],track,len(passages)>0,boost_weight))
         at+=length+rest
     return Plan(frames,tuple(passages),cue,copy.deepcopy(bag.state),spec,seed)
 
 class Playback:
     def __init__(self,plan,spec,sr):
-        self.plan=plan;self.rate=sr;self.current={k:spec[k] for k in LIVE};self.targets=dict(self.current)
+        self.plan=plan;self.rate=sr;self.current={k:spec.get(k,DEFAULTS[k]) for k in LIVE};self.targets=dict(self.current)
         self.last={};self.index=0;self.started=[]
     def set_parameter(self,k,v):
         if k not in LIVE: return
@@ -119,6 +122,7 @@ class Playback:
         self.targets[k]=float(v)
     def render(self,offset,count):
         t=offset+np.arange(count);out=np.zeros((count,2),np.float64);bed=np.ones(count)
+        self.tone_presence=np.zeros(count,dtype=np.float32)
         controls={}
         for k,v in self.current.items():
             goal=self.targets[k];r=goal+(v-goal)*np.exp(-np.arange(1,count+1)/(3*self.rate))
@@ -133,10 +137,11 @@ class Playback:
             pos=t[m]-p.start;seconds=pos/self.rate;length=(p.end-p.start)/self.rate
             fade=min(self.plan.spec['fade_minutes']*60,length/2)
             env=smooth(seconds/fade)*smooth((length-1/self.rate-seconds)/fade)
+            self.tone_presence[m]=env
             variation=(interpolate_track(p.presence,seconds)+1)*.5
             prominence=env*np.power(10.,-controls['presence_depth_db'][m]*variation/20.)
-            gain=prominence*np.power(10.,controls['level_db'][m]/20.)
-            bed[m]=np.power(10.,controls['brown_floor_db'][m]*prominence/20.)
+            gain=prominence*np.power(10.,(controls['level_db'][m]+controls['low_carrier_boost_db'][m]*p.boost_weight)/20.)
+            bed[m]=np.power(10.,controls['brown_floor_db'][m]*env/20.)
             # Smooth exchange: each source moves to the opposite ear and returns.
             swap=.5-.5*np.cos(2*np.pi*seconds/(self.plan.spec['motion_minutes']*60))
             pan=-1+2*controls['motion_depth'][m]*swap

@@ -250,7 +250,7 @@
           "rest_minutes": 10.0,
           "fade_minutes": 3.0,
           "level_db": -6.0,
-          "brown_floor_db": -3.0,
+          "brown_floor_db": -5.5,
           "motion_depth": 1.0,
           "motion_minutes": 6.0,
           "presence_depth_db": 3.0,
@@ -262,7 +262,8 @@
           "include_intro": true,
           "allow_ambients": true,
           "allow_vocals": false,
-          "use_instruments_as_ambients": true
+          "use_instruments_as_ambients": true,
+          "low_carrier_boost_db": 6.0
         }
       ],
       "base_directory": "C:\\github\\living-brown-noise-dream-instigator\\ceremonies\\indian\\guided-meditation"
