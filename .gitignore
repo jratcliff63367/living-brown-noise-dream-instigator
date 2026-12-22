@@ -289,3 +289,26 @@
 /audio-diagnostics.log
 /audio-diagnostics.log.1
 /audio-diagnostics.log.2
+
+# Runtime files and local UI preferences
+__pycache__/
+*.py[cod]
+/.audio-curator.lock
+/audio-curator-ui.ini
+/audio-curator-durations.json
+/export-shuffle-bags.lock
+/*.tmp
+/ceremonies/**/*.lock
+/ceremonies/**/*.tmp
+/ceremonies/**/*.part
+/ceremonies/**/.living_brown_noise_catalog.json
+
+# Private reference recordings and local review folders
+/source-audio/
+/stash/
+/stash-hold/
+/ceremonies/**/vocal-reference/**/*.mp3
+/ceremonies/**/instrument-reference/**/*.mp3
+/ceremonies/**/vocal-reference/vocal*-reference-manifest.csv
+/ceremonies/**/instrument-reference/**/refs.txt
+/gong_recovery_diagnostics.csv
