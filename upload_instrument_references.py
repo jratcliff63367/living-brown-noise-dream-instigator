@@ -1,6 +1,8 @@
 #!/usr/bin/env python3
-"""
-Upload handpan instrument reference MP3s to ElevenLabs Music and cache song_ids.
+"""Register handpan recordings for use by generate_handpan.py.
+
+Despite its general name, this uploader scans only the handpan reference
+folder. It saves song IDs there so later batches can reuse the examples.
 
 Scans:
     ./ceremonies/indian/instrument-reference/handpan/*.mp3

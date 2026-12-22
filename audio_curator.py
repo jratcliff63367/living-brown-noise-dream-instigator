@@ -1,10 +1,15 @@
 #!/usr/bin/env python3
-"""Living Brown Noise — Audio Curator. Python 3.10+; pip install PySide6 mutagen.
+"""Listen to the recording library and decide which tracks should play first.
 
-Place beside ceremonies/ and run: python audio_curator.py
+Run this separately from the mixer. Browse by folder, audition a track and
+rate it, or mark it for a later move to the stash. The mixer reads the same
+ratings, so a listening session here changes future selections without
+editing the recordings. Window preferences and cached durations stay local.
+
+Requires PySide6 and mutagen. Run: python audio_curator.py
 Or: python audio_curator.py --project-root D:\\github\\your-project
 
-SHARED METADATA CONTRACT (for later playback-engine integration)
+SHARED METADATA CONTRACT
   <project>/audio-curation.json, UTF-8 JSON, schema_version=1.
   tracks is a mapping keyed by POSIX path RELATIVE TO ceremonies/, e.g.
   "indian/vocals/example.mp3". Keys never change when a file is stashed.
@@ -32,6 +37,7 @@ SAFETY
 UI research: Qt's multimedia player example and W3C's Use of Color guidance.
 https://doc.qt.io/qtforpython-6/examples/example_multimedia_player.html
 https://www.w3.org/WAI/WCAG22/Understanding/use-of-color.html
+
 """
 
 from __future__ import annotations

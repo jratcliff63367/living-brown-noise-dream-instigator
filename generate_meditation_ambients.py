@@ -1,5 +1,9 @@
 #!/usr/bin/env python3
-"""Generate 20 Reiki/spa-style instrumental meditation pieces, 2-5 minutes each.
+"""Create longer instrumental pieces for the ambient layer.
+
+These twenty arrangements use different combinations of instruments to
+give a passage a gentle melodic focus for two to five minutes. Use
+generate_new_ambients.py instead for short accents.
 
 Place beside eleven-labs.txt in the project root. Same key and dependencies as
 our previous generator: python -m pip install requests mutagen

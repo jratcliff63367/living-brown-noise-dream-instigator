@@ -1,6 +1,8 @@
 #!/usr/bin/env python3
-"""
-Upload singing bowl instrument reference MP3s to ElevenLabs Music and cache song_ids.
+"""Register the five numbered singing-bowl examples with ElevenLabs Music.
+
+Use this before generate_bowls.py when setting up new references. It saves
+the remote song IDs in the bowls folder and creates no playable tracks.
 
 Scans:
     ./ceremonies/indian/instrument-reference/bowls/bowls-ref01.mp3 through bowls-ref05.mp3

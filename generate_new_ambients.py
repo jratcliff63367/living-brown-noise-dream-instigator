@@ -1,7 +1,11 @@
 #!/usr/bin/env python3
-"""Generate 47 ambient clips using ElevenLabs MUSIC (music_v2_5).
-Includes the original 17 plus 10 new events and 20 new activities.
+"""Make short musical accents for the spaces between performances.
 
+This batch uses ElevenLabs Music to create brief events and longer activity
+clips. Some include wordless voices. They go into the ambient library rather
+than the pool of full vocal ceremonies.
+
+The full batch contains 47 clips.
 Place this script beside eleven-labs.txt in the project root.
 Install: python -m pip install requests mutagen
 Run:     python generate_new_ambients.py

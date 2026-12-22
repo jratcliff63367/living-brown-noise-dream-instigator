@@ -1,4 +1,9 @@
-"""Non-blocking playback diagnostics. No additional third-party dependencies."""
+"""Record what happened when the mixer tried to open or play an audio asset.
+
+The playback and guided meditation modules send messages here. A background
+listener writes audio-diagnostics.log so disk writes do not hold up playback.
+Start with that log when a recording is missing, silent or fails to decode.
+"""
 import atexit
 import functools
 import logging

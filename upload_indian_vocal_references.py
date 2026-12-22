@@ -1,6 +1,9 @@
 #!/usr/bin/env python3
-"""
-Upload Indian vocal reference MP3s to ElevenLabs Music and cache song_ids.
+"""Prepare singing references for the Latin vocal generator.
+
+This general uploader scans every MP3 in vocal-reference. Keep unrelated
+clips out of that folder when running it. The resulting song IDs let
+generate_indian_vocals.py refer to the recordings without uploading them again.
 
 Scans:
     ./ceremonies/indian/vocal-reference/*.mp3

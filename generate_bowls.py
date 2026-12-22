@@ -1,12 +1,16 @@
 #!/usr/bin/env python3
-"""Generate up to 20 reference-conditioned singing-bowl samples, 120-180 seconds each.
+"""Create sustained singing-bowl recordings for instrument passages.
+
+ElevenLabs Music uses uploaded bowl references to vary the strikes and
+resonance. This tool fills a batch of up to 20 tracks, two to three minutes
+each. The mixer can also draw them as ambient accompaniment.
+
 Place beside eleven-labs.txt in the project root.
 Install: python -m pip install requests mutagen
 Run: python generate_bowls.py
 Optional: --count 1 for audition, --dry-run to inspect plans without API calls.
 COUNT is the target total, capped at 20. Reruns finish the batch rather than adding 20 more.
 Shuffle bags persist between runs. Pending/uncertain requests require manifest review.
-Uses the composition-plan format of generate_indian_vocals.py.
 """
 from __future__ import annotations
 import argparse

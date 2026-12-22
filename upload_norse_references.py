@@ -1,5 +1,10 @@
 #!/usr/bin/env python3
-"""Upload only norse-ref01.mp3 through norse-ref20.mp3 to ElevenLabs Music.
+"""Prepare the Nordic folk references for original tracks and variations.
+
+Only the numbered Norse examples are considered. Both Norse generators
+read the resulting song IDs, so the same upload can support two different
+arrangements. This step does not generate the finished music.
+
 Place beside eleven-labs.txt in the project root; run normally in VS Code.
 Dependencies: requests, mutagen (the same environment as previous uploaders).
 Registry: ceremonies/indian/vocal-reference/norse-reference-song-ids.json
