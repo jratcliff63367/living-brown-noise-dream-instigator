@@ -1,5 +1,10 @@
 #!/usr/bin/env python3
-"""Upload only mantra01-ref.mp3 through mantra13-ref.mp3 to ElevenLabs Music.
+"""Prepare the numbered chant references for both mantra generators.
+
+This uploader looks only for the mantra series in the shared vocal-reference
+folder. It records which uploads succeeded so the generators can use those
+examples without touching the other vocal collections.
+
 Place this script beside eleven-labs.txt in your project root and run it.
 Install dependencies in that Python environment: python -m pip install requests mutagen
 Optional: --dry-run (validate without uploads); --retry-uncertain mantra04-ref.mp3

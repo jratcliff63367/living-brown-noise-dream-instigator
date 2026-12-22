@@ -1,12 +1,16 @@
 #!/usr/bin/env python3
-"""Generate up to 20 reference-conditioned throat-singing samples, 120-300 seconds each.
+"""Create overtone and throat-singing pieces for the instrument library.
+
+These recordings use the voice as a resonant instrument. Saving them with
+the instruments lets the mixer select them independently of vocal ceremonies.
+Uploaded examples guide the sound of each two- to five-minute performance.
+
 Place beside eleven-labs.txt in the project root.
 Install: python -m pip install requests mutagen
 Run: python generate_throat_singing.py
 Optional: --count 1 for audition, --dry-run to inspect plans without API calls.
 COUNT is the target total, capped at 20. Reruns finish the batch rather than adding 20 more.
 Shuffle bags persist between runs. Pending/uncertain requests require manifest review.
-Uses the composition-plan format of generate_indian_vocals.py.
 """
 from __future__ import annotations
 import argparse

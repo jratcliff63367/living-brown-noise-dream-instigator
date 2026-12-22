@@ -1,3 +1,14 @@
+"""Run Living Brown Noise, the desktop mixer and offline MP3 exporter.
+
+Start here to listen, adjust the sound or render a complete session. This
+file builds the evolving brown noise, heartbeat and motion layers, schedules
+recorded music, and mixes in guided sequences. It also owns the control panel,
+saved settings and shuffle history shared across exports.
+
+Run this file with Python. The guided, tone and Steam Audio modules beside
+it supply parts of the same engine; they do not need separate processes.
+"""
+
 from __future__ import annotations
 
 from guided_tuning import blend_controls as blend_guided_breath_controls

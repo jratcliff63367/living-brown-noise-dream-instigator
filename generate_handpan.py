@@ -1,11 +1,16 @@
 #!/usr/bin/env python3
-"""Generate 20 reference-conditioned solo handpan samples.
+"""Add solo handpan performances to the instrument library.
+
+This tool combines uploaded handpan examples with different musical
+directions. Each run requests another batch, so use a small count to
+audition the result before spending credits on a full set.
+
+The default batch contains 20 new recordings.
 Place beside eleven-labs.txt in the project root.
 Install: python -m pip install requests mutagen
 Run: python generate_handpan.py
 Optional: --count 1 for audition, --dry-run to inspect plans without API calls.
 Each run adds COUNT new clips. Shuffle bags persist between runs.
-Uses the composition-plan format of generate_indian_vocals.py.
 """
 from __future__ import annotations
 import argparse

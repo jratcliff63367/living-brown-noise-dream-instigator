@@ -1,6 +1,9 @@
 #!/usr/bin/env python3
-"""
-Upload throat-singing instrument reference MP3s to ElevenLabs Music and cache song_ids.
+"""Register six throat-singing examples for the instrument generator.
+
+This uploader handles only the numbered throat-singing references. It saves
+the IDs used by generate_throat_singing.py, separately from the vocal and
+other instrument registries.
 
 Scans:
     ./ceremonies/indian/instrument-reference/throat-singing/throat-singing-ref01.mp3 through throat-singing-ref06.mp3

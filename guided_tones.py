@@ -1,8 +1,9 @@
-"""Sample-clock tone playback for guided meditation; no I/O or Qt here.
+"""Play a tone in one ear, demonstrate both ears, or move a pair through stereo.
 
-Generated reference tones are unequal, complex tones. We preserve their spectra and
-offer pitch and stereo motion as sound-design controls, without claiming a
-particular binaural beat frequency. Demo modes use strict channel routing.
+This is the playback side of the tone system. It reads prepared samples,
+keeps the teaching cues in their assigned ears and applies the requested
+fades, pitch and movement during a passage. See tone_synthesis.py for how
+the sounds are made and long_meditation.py for when each pair is chosen.
 """
 from __future__ import annotations
 

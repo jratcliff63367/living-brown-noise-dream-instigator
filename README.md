@@ -1,174 +1,277 @@
 # Living Brown Noise / Dream Instigator
 
-A Python audio experiment for creating long-duration brown-noise soundscapes that feel **alive rather than static**.
+Living Brown Noise is a Windows desktop app for building long stereo soundscapes
+for sleep, relaxation and meditation. Listen while you adjust the mix, or render
+a session of up to eight hours to an MP3.
 
-Most brown-noise recordings optimize the first few minutes: one pleasant spectrum, one stereo image, and one fixed texture repeated for hours. This project takes a different approach. It treats brown noise as a continuously evolving acoustic environment that moves through a broad range of pleasant brown-noise styles without calling attention to the transitions.
+The starting point is the sound of brown noise. Its weight, width and position
+change slowly, a little like the sound of surf from an open window. A heartbeat
+can come into focus, a handpan can emerge for a few minutes, and the sound can
+settle back into brown noise. The app generates that background as it plays.
+Recorded performances are chosen from a curated library, so you can make a new
+mix each night instead of learning what comes next in one long recording.
 
-The longer-term project also includes a separate **Dream Instigator** system: optional ambient loops and discrete sound cues that can range from nearly subliminal to deliberately foregrounded.
+**The recordings are included.** Listening, editing a guided session, curating
+tracks and exporting all work locally. You only need ElevenLabs if you want to
+generate more source material.
 
-## Current status
+## Install on Windows
 
-The current prototype is a single Python application:
+Use 64-bit Windows, a stereo output and 64-bit Python 3.10 or later. The commands
+below use Python 3.12 as an example. The bundled Steam Audio renderer uses
+`phonon.dll`; the native setup in this repository is for Windows.
 
-```text
-living-brown-noise-dream-instigator.py
-```
-
-It includes:
-
-- Real-time brown-noise playback
-- A GUI for isolating and tuning individual systems
-- Persistent settings
-- Offline WAV export from five minutes to six hours
-- A fixed-anchor spectral engine designed to evolve without clicks or zipper noise
-- Brown-noise spectral evolution
-- Slowly drifting stereo correlation
-- Breath modulation based on a multi-stage physiological timing model
-- Long-term breath-prominence evolution
-- Rare body-movement events that perturb the living system into a new equilibrium
-
-The next major Living Brown Noise feature is a separate low-frequency heartbeat or pulse layer.
-
-The Dream Instigator package/editor system is planned but not yet implemented.
-
-## Design goals
-
-### Living Brown Noise
-
-The goal is not to generate one ideal brown noise. The goal is to generate an **endless distribution of excellent brown noises**.
-
-A conventional track may sound good initially but become fatiguing through sameness. Living Brown Noise is intended to remain unobtrusive while continually changing just enough that the listener's auditory system never completely finishes adapting to it.
-
-The core design principles are:
-
-- **Variation without distraction**  
-  Changes should usually be perceived only in retrospect. The listener may notice that the sound feels different from several minutes ago without hearing an identifiable transition.
-
-- **A broad but safe spectral landscape**  
-  The engine moves through a tested range of brown-noise styles, from deep and heavy to lighter and more textured, while avoiding settings that become harsh, weak, excessively subsonic, or rhythmically uneven.
-
-- **Multiple timescales of life**  
-  The sound changes at several nested rates:
-  - Brown-noise randomness at the sample level
-  - Breathing over seconds
-  - Stereo and spectral evolution over minutes
-  - Breath prominence over longer periods
-  - Rare body-movement events over tens of minutes or hours
-
-- **A resting-organism metaphor**  
-  The sensory reference is lying against a large sleeping dog. The brown noise is the body; breathing, pulse, stereo depth, spectral motion, and occasional repositioning make it feel like a coherent living presence rather than a collection of unrelated audio effects.
-
-- **No obvious looping or repeating modulation**  
-  Organic stochastic motion is preferred over simple periodic LFO behavior.
-
-- **Click-free evolution**  
-  The current engine uses permanently configured spectral anchors and sample-ramped equal-power mixing. Runtime evolution changes mixer gains rather than repeatedly rebuilding or swapping active filters.
-
-- **Real-time and offline parity**  
-  The same engine is used for interactive playback and accelerated WAV export.
-
-### Body movement
-
-Normal evolution is intentionally slow and continuous. Body-movement events are different: they are rare, discrete state changes.
-
-A movement does not play a literal rustling sound. Instead, it perturbs the organism:
-
-- Spectral position changes
-- Weight and texture shift
-- Stereo equilibrium changes
-- The system settles into a different evolving state
-
-This creates an occasional perceptible reconfiguration without turning the track into a sequence of sound effects.
-
-### Dream Instigator
-
-Dream Instigator is a separate experience layered over Living Brown Noise.
-
-It is expected to support reusable soundscape packages containing:
-
-- One or more looping ambient tracks
-- Groups of discrete one-shot effects
-- Metadata controlling gain, timing, probability, spacing, fades, stereo placement, distance, overlap, and attention level
-- Very slow crossfades between environmental identities rather than abrupt theme changes
-
-An eventual **Attention** control should span two equally valid listening modes:
-
-- Barely perceptible: “Wait, did I hear something?”
-- Foregrounded and obvious: active listening or meditation
-
-The first planned package is likely an ocean environment, using surf and water-lapping loops with one-shot sounds such as gulls, foghorns, buoy bells, distant boats, and shoreline events.
-
-## Requirements
-
-- Python 3.10 or later
-- Windows, macOS, or Linux with an available audio output device
-- The following Python packages:
-  - NumPy
-  - SciPy
-  - sounddevice
-  - PySide6
-
-## Installation
-
-Standard installation:
-
-```bash
-python -m pip install numpy scipy sounddevice PySide6
-```
-
-On the Windows development machine used for this project, explicitly invoking the intended Python 3.10 interpreter avoids Visual Studio Code selecting the wrong environment:
+Clone the whole repository, including the audio library (about 1.46 GB of MP3s).
+If you already have a checkout, open PowerShell in its root and skip the first
+two commands.
 
 ```powershell
-& "C:\Users\jratc\AppData\Local\Programs\Python\Python310\python.exe" -m pip install numpy scipy sounddevice PySide6
+git clone https://github.com/jratcliff63367/living-brown-noise-dream-instigator.git
+cd living-brown-noise-dream-instigator
+py -3.12 -m venv .venv
+.\.venv\Scripts\python.exe -m pip install --upgrade pip
+.\.venv\Scripts\python.exe -m pip install numpy scipy sounddevice av PySide6 mutagen
+.\.venv\Scripts\python.exe .\living-brown-noise-dream-instigator.py
 ```
 
-If Python is installed elsewhere, replace that path with the path to the desired `python.exe`.
+Substitute your installed version for `-3.12`. If you don't have the Windows
+Python launcher, use the full path to your chosen Python executable to create
+the environment. The remaining commands call that environment directly, so
+PowerShell activation isn't required. In VS Code, use **Python: Select Interpreter**
+and choose `.venv\Scripts\python.exe` before pressing F5.
 
-## Running
+Keep the Python modules, native DLLs and `ceremonies` directory together. PyAV
+(`av`) decodes the recordings and encodes exports. The app does not launch an
+external FFmpeg executable. Mutagen reads track lengths for the curator.
 
-```bash
-python living-brown-noise-dream-instigator.py
-```
+## Choose a listening session
 
-Using the explicit Windows interpreter:
+Start at a comfortable volume. Stereo headphones or earbuds make it easiest
+to hear the motion and keep the two ears separate during tone demonstrations.
+
+| I want to… | What to do |
+| --- | --- |
+| Hear the living background by itself | Turn off **Guided / long meditation mode**, **Enable automatic meditation performances** and **Dream motifs**. Leave the base on and click **Start**. Toggle heartbeat, breath and deep bass to hear their contributions. |
+| Listen to a randomized mix | Leave guided mode off. Enable automatic meditation performances for ceremonies and Dream motifs for ambients. Click **Start**. The first recording may take time to arrive. |
+| Check an ambient immediately | Enable stereo ambient playback and use **Trigger next ambient**. Leave **Testing — skip gaps** off for normal listening and exports. |
+| Try the complete guided session | Enable **Guided / long meditation mode**, choose **Long binaural meditation**, click **Start**, then **Run selected scenario**. Use **Next section (gentle skip)** to move ahead. |
+| Hear just the extended tones | In the long scenario, select the long passages event and use **Test long passages now (skip all introductions)**. |
+| Make an overnight MP3 | Set the mix and mode, then use **Offline export**. The export renders its own session from the beginning; it doesn't record the live preview. |
+
+## What you're hearing
+
+### The living background
+
+- **Brown noise and stereo motion.** The base blends shared and independent
+  noise in the two ears. Slow changes in tone, level and stereo width keep the
+  texture moving. A second layer moves two sources through 3D space using
+  Steam Audio. Occasional changes of position add a different scale of motion.
+- **Respiration and heartbeat.** A rise and fall in level, tone and width gives
+  the noise a breathing rhythm. A synthesized two-part heartbeat adds a pulse
+  with its own timing and spatial controls. You can bring either forward or
+  turn it off.
+- **Metabolism and evolution.** The metabolism controls coordinate changes in
+  activity across layers. Brown-noise evolution moves between sound profiles;
+  breath evolution varies how clearly you hear the breathing.
+- **Deep bass.** A separate low rumble drifts between the ears and swells and
+  recedes over time. Use its solo control to tune the frequency range, then
+  turn solo off to judge it in the mix. During binaural passages the deep
+  bass fades away to leave room for the tones and returns during rests.
+
+### Ceremonies and ambients
+
+A **ceremony** is a foreground performance. A vocal opens it. Instrumental
+passages can alternate with vocals, giving the voice room to recede. The
+recordings play in succession rather than stacking vocals and instruments.
+The mix eases into and out of each performance. The rest interval runs from
+the end of one ceremony to the start of the next.
+
+**Ambients** fill some of the space between ceremonies. They range from a
+single bell to a substantial instrumental piece. One recording plays at a time,
+with its original stereo image and gradual fades. The initial rest controls the
+first entrance. The minimum and maximum gap apply **after** a recording ends.
+When instruments are allowed as ambients, they share that schedule.
+
+The folder name `indian` is historical. The library also includes Latin
+vocals, Nordic folk, low chants, handpan, bowls and throat singing. Throat
+singing is grouped with the instruments. A recording can contain humming or
+chanting even when full vocal ceremonies are disabled.
+
+## Export a mix
+
+Choose a duration from **5 minutes to 8 hours**, click **Export audio…** and
+give the file a new name. The app renders a **192 kbps stereo MP3** and a
+matching **.txt event log**. Keep the log: if you hear something at 02:08:14,
+it helps you identify the track or tone passage at that point.
+
+There are three useful ways to shape an overnight export:
+
+| Mode | What happens |
+| --- | --- |
+| Standard | With guided mode and the export fade off, the enabled layers continue for the entire recording. |
+| Standard with a sleep fade | **Gradually fade vocals, instruments and ambients** sets when the fade starts and how long it lasts. Leave **Start binaural beats when the fade ends** off to settle into the background, or enable it for extended tone passages without the spoken lesson. |
+| Guided | The selected scenario starts at the beginning of the export. It bypasses the standard sleep fade. A short scenario leaves brown noise for the remaining time. An extended tone event can fill the rest of the export. |
+
+For example, the checked-in [settings](settings.json) select an eight-hour
+standard export. Performances play at their usual level for 90 minutes, fade
+over the next 90 minutes, then give way to five hours of binaural passages and
+rests. The extended section has its own ambient options. If you change this
+to a one-hour fade starting at one hour, the handoff happens at 02:00:00.
+
+### How repeat avoidance works
+
+The mixer draws from shuffled collections, like dealing cards without putting
+them back. Vocals, instruments, ambients, instruments used as ambients and
+tone pairs have separate histories. Rated collections draw **High** first,
+then **Medium**, then **Low and Unreviewed** together. A collection can repeat
+once its supply runs out. The same instrument can also appear in two roles.
+
+- **Preserve shuffle bags across exports** carries the remaining choices into
+  the next enabled export. New or removed recordings are reconciled with the
+  saved inventory. Only a successful export commits progress.
+- With preservation off, the export uses fresh bags and leaves saved history
+  alone. Use this for test renders.
+- At the start of the sleep fade, the exporter takes a snapshot. Tracks first
+  drawn during the fade remain available next time. Extended passages after
+  the fade can still advance their own tone and accompaniment histories.
+- **Shuffle bag statistics…** shows what's left. **Reset shuffle bags** starts
+  the saved selection history over. It does not change your ratings.
+
+## Guided meditation
+
+The guided panel has a scenario selector, individual event controls and
+preview buttons. Controls marked **LIVE** can be adjusted while listening.
+Changes to timing and filenames apply on the next run.
+
+The included **Long binaural meditation** follows this sequence:
+
+1. **Cool down.** A recorded breathing performance slows from exertion to
+   rest. The synthesized heartbeat follows its own adjustable curve.
+2. **Find your rhythm.** Spoken cues accompany a more pronounced rise and
+   fall in the brown noise. Five minutes of paced breathing follow with no
+   spoken instructions.
+3. **Chant.** Three Om recordings move from a low solo voice to male harmony
+   to a female voice. One minute of breathing in the brown noise separates
+   each pair of recordings.
+4. **Learn the tones.** A short explanation introduces one ear, the other
+   ear and then both together.
+5. **Settle into longer passages.** The supplied settings use 30 minutes of
+   tones followed by 10 minutes of rest. The tones move between ears and
+   vary in prominence against the brown noise. A soft mantra can signal a
+   change. Ambients and instruments are enabled here; vocal ceremonies are off.
+
+The engine synthesizes **78 tone pairs** in memory as needed. You don't need
+to generate WAVs, even if an older scenario contains tone filenames. Passage
+length, rest, fades, motion, tone level and the brown-noise balance are
+adjustable. The frequency pairs are listening options, not a promise of a
+particular mental state.
+
+### Edit a sequence
+
+Use **Load JSON…** and **Save JSON…** in the guided panel. The active document
+is also stored in `settings.json`. A loaded file supplies its own scenario
+list, so save a copy before switching documents. Keep audio paths relative
+to the sequence file. Events run **in order**. Use a `pause` for an initial
+delay or a gap between events.
+
+| Example | Contents |
+| --- | --- |
+| [Introductions and tone demonstration](ceremonies/indian/guided-meditation/guided-meditation.json) | Narration, optional mantra preludes, cooldown and ear-by-ear examples |
+| [Finding your rhythm](ceremonies/indian/guided-meditation/guided-tuning.json) | Guided breathing, solo interval and chants |
+| [Long binaural meditation](ceremonies/indian/guided-meditation/guided-long-meditation.json) | Combined sequence with extended passages |
+
+## Curate the recordings
+
+Run the separate library browser from the project root:
 
 ```powershell
-& "C:\Users\jratc\AppData\Local\Programs\Python\Python310\python.exe" .\living-brown-noise-dream-instigator.py
+.\.venv\Scripts\python.exe .\audio_curator.py
 ```
 
-## Recommended first use
+Double-click a track to play it. Scrub through a long recording, filter by
+category or rating, and select a folder to see durations by rating. Duration
+scanning happens in the background. Press **Space** to pause or resume.
+Use **0** for Unreviewed, **1** for Low, **2** for Medium and **3** for High.
 
-1. Start playback with the default settings.
-2. Use the checkboxes to isolate individual systems.
-3. Disable evolution before manually tuning the fixed brown-noise style controls.
-4. Use high evolution rates only for accelerated testing.
-5. Return evolution and body-movement frequency to slow values before exporting an overnight track.
-6. Export a long WAV and evaluate it during a real listening or sleep session rather than relying only on short daytime tests.
+**S** marks or unmarks a recording for the stash. Marking alone leaves the
+recording available. Review the marked list before choosing **Move all marked**:
+it acts across all folders and filters. The curator moves files into `stash/`
+using the original directory structure. **Restore** puts a track back with
+its previous rating. Reference folders are excluded from review.
 
-## Brown-noise style controls
+The mixer and curator share [audio-curation.json](audio-curation.json).
+The curator's window state and duration cache are local. Stashed files are
+also local, so keep a separate copy if you need them on another computer.
 
-The current tuning surface focuses on four perceptual dimensions:
+## Where things live
 
-- **Body / spectral position**  
-  Moves through the accepted range from deep/heavy to lighter/more present, with automatic gain compensation.
+| Location | Purpose |
+| --- | --- |
+| [Main application](living-brown-noise-dream-instigator.py) | Desktop controls, synthesis, mixing, scheduling and offline export |
+| [Steam Audio renderer](steam_audio_renderer.py) | Spatial processing for moving sources using the bundled native library |
+| [Guided engine](guided_meditation.py) and [breathing sequence](guided_tuning.py) | Scenario editor, event timing, speech, breathing and chants |
+| [Tone synthesis](tone_synthesis.py), [playback](guided_tones.py) and [long sessions](long_meditation.py) | Waveform generation, stereo routing and passage scheduling |
+| [Audio Curator](audio_curator.py) | Audition, rate, stash and restore recordings |
+| [Recording library](ceremonies/indian/) | `vocals/`, `instruments/<instrument>/`, `ambients/{event,activity,space}/` and `guided-meditation/` |
+| [Settings](settings.json) and [shuffle history](export-shuffle-bags.json) | Saved controls, guided document and progress between exports |
+| [Audio diagnostics](audio_diagnostics.py) | Background logging for asset loading and playback |
 
-- **Slope strength**  
-  Changes how soft versus detailed the brown-noise spectrum feels.
+Settings, ratings and shuffle history are tracked in Git. Review changes to
+them before committing, especially when working on more than one computer.
 
-- **Low-end emphasis**  
-  Adds broad weight without simply shifting the entire spectrum downward.
+## Optional: generate more recordings
 
-- **Upper texture**  
-  Adds character and presence from a brighter parallel spectral branch.
+The `upload_*.py` and `generate_*.py` scripts are separate production tools.
+They are **not** part of installation. Running them against ElevenLabs can
+spend credits. To inspect the short ambient recipes without uploading or
+generating anything, run:
 
-These controls define the safe parameter landscape used by the evolution engine.
+```powershell
+.\.venv\Scripts\python.exe .\generate_new_ambients.py --dry-run
+```
 
-## Project philosophy
+For actual generation, install the optional dependencies:
 
-This is an experimental sound-design tool, not a medical device and not a claim about sleep science.
+```powershell
+.\.venv\Scripts\python.exe -m pip install requests mutagen
+```
 
-Its purpose is artistic and practical:
+Put your own ElevenLabs API key in `eleven-labs.txt` beside the scripts.
+Keep it local. The reference recordings are not distributed. Use your own
+material and check that the song IDs used for generation belong to your
+workspace. A checked-in registry doesn't grant access to the underlying
+recordings.
 
-> Create a long-duration brown-noise environment that remains comforting because it changes, not despite changing.
+| Collection | Tools |
+| --- | --- |
+| Instrument recordings | Upload references for [handpan](upload_instrument_references.py), [bowls](upload_instrument_bowls.py) or [throat singing](upload_instrument_references_throat-singing.py), then generate [handpan](generate_handpan.py), [bowls](generate_bowls.py) or [throat singing](generate_throat_singing.py). |
+| Latin vocals | [Upload vocal references](upload_indian_vocal_references.py) and [generate the collection](generate_indian_vocals.py). The general uploader scans **all** MP3s in the vocal reference folder. |
+| Mantras | [Upload references](upload_mantra_references.py), [generate originals](generate_mantra_vocals.py), then [create variations](generate_mantra_variations.py). |
+| Nordic folk | [Upload references](upload_norse_references.py), [generate originals](generate_norse_vocals.py) or [create variations](generate_norse_variations.py). |
+| Ambients | Generate [short events and activities](generate_new_ambients.py) or [longer instrumental pieces](generate_meditation_ambients.py) from text prompts. |
 
-The Dream Instigator portion extends that idea by placing optional, tunable environmental and narrative cues inside the living foundation.
+Read the introduction at the top of the relevant script before running it.
+Some tools fill a fixed batch; others add new tracks on each run. Manifests
+record progress and can help avoid duplicate paid requests. Check the
+provider's history before retrying an interrupted request. Review manifests
+before publishing: they can contain prompts, filenames and provider IDs.
+
+## Troubleshooting
+
+- **A package is missing even after installation.** Run the check below in
+  the project directory. Compare the printed executable with the interpreter
+  selected in your editor.
+- **Steam Audio fails to load.** Check that `phonon.dll` is beside
+  `steam_audio_renderer.py`, that you have the other bundled DLLs and that
+  Python is 64-bit. Check `startup.log` for the failing path.
+- **The noise plays but a recording doesn't.** Check `audio-diagnostics.log`
+  for the resolved path and decoder messages. Make sure the checkout contains
+  actual playable MP3s. For guided audio, check the scenario and the directory
+  from which you loaded it.
+- **A short export never reaches the tones.** Check when the fade ends or
+  how long the guided introduction lasts. To hear the tone layer immediately,
+  use the long-passage preview rather than waiting for the handoff.
+
+```powershell
+.\.venv\Scripts\python.exe -c "import sys, numpy, scipy, sounddevice, av, PySide6, mutagen; print(sys.executable)"
+```

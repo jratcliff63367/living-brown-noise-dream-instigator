@@ -1,6 +1,11 @@
 #!/usr/bin/env python3
-"""Generate 50 Latin female vocal tracks: the original 40 plus ten female-reverb tracks.
-The female-reverb additions use Byzantine-inspired singing and warm spacious reverberation.
+"""Build the Latin vocal collection used in ceremonies.
+
+Despite the filename, the collection spans Indian, Celtic, Nordic and
+early choral arrangements, plus a final group with spacious reverb.
+Uploaded female voices guide the sound. The manifest lets you finish
+the collection without starting the original batch again.
+
 Requested duration: 120-300 seconds. Existing vocal files and manifests are preserved.
 Place beside eleven-labs.txt in the project root.
 Install: python -m pip install requests mutagen
@@ -9,7 +14,6 @@ Optional: --count 1 for audition, --dry-run to inspect plans without API calls.
 COUNT is the target total, capped at 50. Reruns finish the batch rather than adding 50 more.
 Reuses the original Latin manifest: 40 completed tracks leave only ten additions.
 Shuffle bags persist between runs. Pending/uncertain requests require manifest review.
-Uses the composition-plan format of generate_indian_vocals.py.
 """
 from __future__ import annotations
 import argparse

@@ -1,10 +1,10 @@
-"""Living Brown Noise guided sequences. Python 3.10+.
+"""Turn a guided meditation script into a timed sequence of sounds.
 
-No device or Qt dependency in the conductor. Audio is decoded off the audio
-thread, then the same sample-clock conductor serves audition and export.
-JSON schema version 1: named scenarios containing sequential voice, physiology,
-pause, tuning, and tones events. All times are seconds; paths are relative to the JSON.
-Tone loops and voice recordings are prepared on a worker, never in the callback.
+The panel lets you load, edit and audition named scenarios. Each scenario
+plays its events in order: pauses, narration, heartbeat and breathing,
+guided breathwork, tone demonstrations or extended binaural passages.
+Preparation happens off the audio thread. Live playback and export use
+the same audio clock to decide when to advance to the next event.
 """
 from __future__ import annotations
 

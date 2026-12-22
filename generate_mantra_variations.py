@@ -1,5 +1,10 @@
 #!/usr/bin/env python3
-"""Generate TWO additional variations per proven mantra reference (2-5 minutes each).
+"""Expand completed mantra recordings into two contrasting arrangements.
+
+For each eligible original, request a call-and-response version and a
+sustained ensemble version. These become separate choices in the vocal
+library without replacing the first recording.
+
 Place beside eleven-labs.txt in the project root. Run normally in VS Code.
 Install: python -m pip install requests mutagen
 Uses ceremonies/indian/vocal-reference/mantra-reference-song-ids.json.

@@ -312,3 +312,11 @@ __pycache__/
 /ceremonies/**/vocal-reference/vocal*-reference-manifest.csv
 /ceremonies/**/instrument-reference/**/refs.txt
 /gong_recovery_diagnostics.csv
+
+# Local Python environment and credentials
+/.venv/
+.env
+.env.*
+!.env.example
+[Ee]leven-[Ll]abs.txt
+[Ee]leven[Ll]abs.txt

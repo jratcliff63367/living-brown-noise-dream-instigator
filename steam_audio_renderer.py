@@ -1,9 +1,8 @@
-"""
-steam_audio_renderer.py
-=======================
+"""Place moving sound sources around a stationary listener.
 
-A narrow Python binding/wrapper for Steam Audio 4.8.1, designed for the
-Living Brown Noise / Dream Instigator project.
+This module connects Python to Steam Audio 4.8.1. It turns a mono source
+and its position into left and right samples for the mixer. It handles
+spatial rendering, not the sound device or MP3 encoding.
 
 Default DLL location: phonon.dll beside this Python module, independent
 of the current working directory.
@@ -43,6 +42,7 @@ Current scope
 Dependency
 ----------
     pip install numpy
+
 """
 
 from __future__ import annotations

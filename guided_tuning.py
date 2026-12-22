@@ -1,8 +1,9 @@
-"""Finding your rhythm: spoken cues, guided LBN respiration, and recorded humming.
+"""Guide the listener from spoken breathing cues into an Om sing-along.
 
-Preparation runs on the existing guided-audio worker. Playback uses the same
-sample clock for narration and respiration in both live listening and exports.
-No audio is stretched, synthesized, or loaded in the playback callback.
+Finding your rhythm uses the rise and fall of the brown noise to signal
+each breath. It times those changes to the narration, carries the rhythm
+through a voice-free interval, then plays the recorded chants with breathing
+breaks between them. The earlier exertion recording is a separate event.
 """
 from __future__ import annotations
 

@@ -1,5 +1,10 @@
 #!/usr/bin/env python3
-"""Generate ONE additional variation per successfully uploaded Norse reference.
+"""Create a second interpretation of each eligible Nordic folk reference.
+
+This companion to generate_norse_vocals.py gives the mixer another choice
+from the same musical family. It saves variations under their own names
+and tracks their progress separately from the originals.
+
 Run beside eleven-labs.txt. Dependencies: requests, mutagen.
 Inputs: ceremonies/indian/vocal-reference/norse-reference-song-ids.json
 Outputs: ceremonies/indian/vocals/norse01-var01.mp3 ... norse20-var01.mp3

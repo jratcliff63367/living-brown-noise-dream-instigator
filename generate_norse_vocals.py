@@ -1,5 +1,10 @@
 #!/usr/bin/env python3
-"""Generate one new Norse-folk track per successfully uploaded Norse reference.
+"""Add Nordic folk performances to the ceremony vocal library.
+
+Each uploaded reference guides the character of one arrangement. ElevenLabs
+plans the lyrics and musical sections, allowing the voices, instruments and
+pace to differ from one recording to the next.
+
 Run beside eleven-labs.txt. Dependencies: requests, mutagen.
 Inputs: ceremonies/indian/vocal-reference/norse-reference-song-ids.json
 Outputs: ceremonies/indian/vocals/norse01-vocal.mp3 ... norse20-vocal.mp3

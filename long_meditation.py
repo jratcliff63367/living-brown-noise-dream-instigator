@@ -1,7 +1,9 @@
-"""Long binaural passages: worker preparation, portable shuffle state, sample-clock playback.
+"""Arrange a series of binaural passages and rests for an extended session.
 
-No file access during render. Tone buffers are synthesized only on loader/export workers.
-State lives in the main application's existing locked export checkpoint.
+Choose pairs from the tone shuffle bag, ease them in and out of the brown
+noise and optionally mark transitions with a mantra. Guided sessions and
+the optional handoff after a ceremony fade share this scheduler. The main
+exporter decides when to save the resulting shuffle history.
 """
 from __future__ import annotations
 import tone_synthesis

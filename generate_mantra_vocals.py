@@ -1,5 +1,10 @@
 #!/usr/bin/env python3
-"""Generate ONE vocal per successfully uploaded mantra reference (2-5 minutes).
+"""Create the first set of chant recordings for vocal ceremonies.
+
+Each eligible uploaded mantra reference inspires one track. The reference
+guides the voice and accompaniment. The completion record also tells
+generate_mantra_variations.py which originals are ready for variations.
+
 Place beside eleven-labs.txt in the project root. Run normally in VS Code.
 Install: python -m pip install requests mutagen
 Uses ceremonies/indian/vocal-reference/mantra-reference-song-ids.json.

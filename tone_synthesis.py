@@ -1,6 +1,9 @@
-"""Worker-only synthesis of the existing 78 tone pairs. No disk audio cache.
-Stable IDs retain export bag history. Each ear uses its shortest exact discrete
-period; the reference retains its harmonics and all phase modulation.
+"""Build the library of 78 binaural tone pairs in memory.
+
+The mixer requests a pair by its stable identifier. Each ear gets a loop
+long enough to repeat its waveform cleanly, including any harmonics and
+modulation. This replaces the old batch of WAV files while keeping the
+identifiers used in saved shuffle bags. Synthesis runs on a worker.
 """
 from fractions import Fraction
 from math import gcd, lcm
