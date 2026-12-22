@@ -123,9 +123,10 @@
     "sphere_radius": 5.4
   },
   "export_cooldown_enabled": true,
-  "export_cooldown_fade_minutes": 182,
-  "export_cooldown_start_minutes": 362,
+  "export_cooldown_fade_minutes": 90,
+  "export_cooldown_start_minutes": 90,
   "export_duration_minutes": 480,
+  "export_post_fade_tones": true,
   "guided_meditation": {
     "base_directory": "ceremonies/indian/guided-meditation",
     "document": {
@@ -673,7 +674,7 @@
       ],
       "version": 1
     },
-    "enabled": true,
+    "enabled": false,
     "expanded": false,
     "scenario": "Long binaural meditation"
   },
@@ -698,15 +699,15 @@
     "brown_coupling_percent": 65.0,
     "brown_greatest_attenuation_db": -10.0,
     "brown_least_attenuation_db": -3.5,
-    "ceremony_max_minutes": 15.0,
-    "ceremony_min_minutes": 5.0,
+    "ceremony_max_minutes": 10.0,
+    "ceremony_min_minutes": 3.0,
     "distance_modulation_percent": 96.0,
     "distance_modulation_seconds": 119.0,
     "enabled": true,
     "instrument_selection_percent": 40.0,
     "instruments_enabled": true,
-    "interval_max_minutes": 7.5,
-    "interval_min_minutes": 2.5,
+    "interval_max_minutes": 15.0,
+    "interval_min_minutes": 8.0,
     "performance_level_db": 3.0,
     "presence_cycle_minutes": 7.5,
     "spatial_far_meters": 8.0,
@@ -714,7 +715,7 @@
     "subliminal_emergence_seconds": 90.0,
     "transition_seconds": 12.0
   },
-  "meditation_panel_expanded": false,
+  "meditation_panel_expanded": true,
   "metabolism": {
     "breath_gain_max_db": 5.5,
     "breath_gain_min_db": 3.0,
@@ -770,7 +771,7 @@
   "motif_conductor_group_expanded": true,
   "motif_guidance_group_expanded": true,
   "motif_manual_group_expanded": false,
-  "motif_panel_expanded": true,
+  "motif_panel_expanded": false,
   "motif_spatial_setup_group_expanded": false,
   "motion_panel_expanded": false,
   "noise_panel_expanded": false,

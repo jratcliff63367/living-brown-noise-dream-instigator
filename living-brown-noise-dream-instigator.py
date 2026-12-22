@@ -8713,6 +8713,37 @@ class ExportCooldown:
         return False
 
 
+def post_fade_config(panel):
+    """Copy just the long passages; never alter the user's guided scenario."""
+    import long_meditation as longtones
+    state = panel.snapshot()
+    scenarios = state["document"]["scenarios"]
+    for scenario in sorted(scenarios, key=lambda x: x["name"] != state["scenario"]):
+        for event in scenario["events"]:
+            if event["type"] == "long_tones":
+                spec = longtones.validate(dict(event, include_intro=False, allow_vocals=False))
+                return dict(name=scenario["name"], events=[spec], base_directory=str(panel.base))
+    raise ValueError("Load a guided document containing a long_tones event first.")
+
+
+def enter_post_fade(mixer, prepared, checkpoint):
+    # Previous performances are now silent. Never resume a partially played clip.
+    motif = mixer.dream_motif_3d
+    motif._finish(motif.state.get(), interrupted=True)
+    motif.pending_key = motif.pending_prepared = None
+    motif._startup = True
+    motif.wait_seconds = motif._wait_limit = motif.state.get().startup_rest_seconds
+    if checkpoint is not None:
+        # Resume ambient draws from the fade-start snapshot, excluding fade draws.
+        for key, bag, paths in checkpoint.bindings(motif, mixer.meditation):
+            if key.startswith(("ambients:", "ambient-instruments:")):
+                checkpoint.restore(key, bag, paths)
+    mixer.guided_enabled = True
+    mixer._guided_vocal_gate = 1.0
+    mixer._guided_ambient_gate = float(not prepared[0].spec["allow_ambients"])
+    mixer.guided.start(prepared)
+
+
 class ExportWorker(QThread):
     progress_changed = Signal(int)
     export_finished = Signal(str)
@@ -8742,6 +8773,7 @@ class ExportWorker(QThread):
         meditation_spec: MeditationSpec,
         preserve_shuffle_bags: bool = False,
         guided_config: dict | None = None,
+        post_fade: dict | None = None,
         cooldown_enabled: bool = True,
         cooldown_start_minutes: int = 60,
         cooldown_fade_minutes: int = 60,
@@ -8769,6 +8801,7 @@ class ExportWorker(QThread):
         self.cooldown_start_minutes = cooldown_start_minutes
         self.cooldown_fade_minutes = cooldown_fade_minutes
         self.guided_config = guided_config
+        self.post_fade = post_fade if self.cooldown_enabled and guided_config is None else None
         self.preserve_shuffle_bags = bool(preserve_shuffle_bags)
         self._cancel_requested = threading.Event()
 
@@ -8826,6 +8859,26 @@ class ExportWorker(QThread):
                 seed_base=seed_base,
             )
 
+            cooldown = ExportCooldown(self.sample_rate, self.cooldown_start_minutes,
+                                      self.cooldown_fade_minutes, self.cooldown_enabled and self.guided_config is None)
+            handoff = None
+            if self.post_fade:
+                import long_meditation as longtones
+                base = self.post_fade["base_directory"]
+                tone_key = longtones.state_key(base, SCRIPT_DIRECTORY)
+                tone_state = checkpoint.data["bags"].get(tone_key) if checkpoint else None
+                seconds = (self.duration_minutes-self.cooldown_start_minutes-self.cooldown_fade_minutes)*60
+                if seconds < 300:
+                    raise ValueError("Leave at least five minutes after the fade for binaural beats.")
+                handoff = prepare_events(self.post_fade["events"], base, self.sample_rate,
+                    self._cancel_requested, seed=seed_base, total_seconds=seconds, tone_state=tone_state)
+                tone_plan = handoff[0].audio
+                # The spatial engine rounds both boundaries up to whole blocks.
+                # Trim only the final edge, so exactly five minutes still qualifies.
+                actual = total_frames - cooldown.end_frame
+                tone_plan.frames = actual
+                tone_plan.passages[-1].end = min(tone_plan.passages[-1].end, actual)
+                handoff = [replace(handoff[0], frames=actual)]
             if self.guided_config is not None:
                 mixer.guided_enabled = True
                 mixer.guided_mix = 1.0
@@ -8842,8 +8895,6 @@ class ExportWorker(QThread):
             output.parent.mkdir(parents=True, exist_ok=True)
             log_output = output.with_suffix(".txt")
 
-            cooldown = ExportCooldown(self.sample_rate, self.cooldown_start_minutes,
-                                      self.cooldown_fade_minutes, self.cooldown_enabled and self.guided_config is None)
             cooldown_finished_logged = False
             frames_written = 0
             motif_engine = mixer.dream_motif_3d
@@ -8913,9 +8964,12 @@ class ExportWorker(QThread):
                     export_log.write("Deep bass: " + json.dumps(asdict(self.deep_bass_spec), sort_keys=True) + "\n")
                     export_log.write(
                         f"Cooldown: normal playback {self.cooldown_start_minutes} min; "
-                        f"fade duration {self.cooldown_fade_minutes} min; then living brown noise only.\n"
+                        f"fade duration {self.cooldown_fade_minutes} min; "
+                        + ("then long binaural passages.\n" if handoff else "then living brown noise only.\n")
                         if cooldown.enabled else "Cooldown: disabled\n"
                     )
+                    if handoff:
+                        export_log.write("Post-fade binaural settings: " + json.dumps(self.post_fade, ensure_ascii=False) + "\n")
                     export_log.write(
                         "Shuffle bags: " + (
                             ("restored and reconciled" if checkpoint.loaded else "fresh; will preserve")
@@ -8958,10 +9012,14 @@ class ExportWorker(QThread):
                             cooldown_finished_logged = True
                             export_log.write(
                                 f"{meditation_engine._format_log_time(frames_written / self.sample_rate)}  "
-                                "COOLDOWN_COMPLETE          Living brown noise only; recording scheduling stopped.\n")
+                                + ("COOLDOWN_COMPLETE          Starting long binaural passages; no further sleep fade.\n"
+                                   if handoff else "COOLDOWN_COMPLETE          Living brown noise only; recording scheduling stopped.\n"))
+                            if handoff:
+                                enter_post_fade(mixer, handoff, checkpoint)
+                        in_tones = performances_finished and handoff is not None
                         audio = mixer.generate(
-                            frame_count, performance_gain=cooldown.gain(frames_written, frame_count),
-                            performances_finished=performances_finished)
+                            frame_count, performance_gain=None if in_tones else cooldown.gain(frames_written, frame_count),
+                            performances_finished=performances_finished and not in_tones)
 
 
                         for timestamp, category, message in (
@@ -9040,6 +9098,11 @@ class ExportWorker(QThread):
             if checkpoint is not None:
                 if not cooldown.snapshot_captured:
                     checkpoint.capture_engines(motif_engine, meditation_engine)
+                elif handoff and handoff[0].spec["allow_ambients"]:
+                    # Only the post-fade ambient pools may advance past the frozen snapshot.
+                    for key, bag, paths in checkpoint.bindings(motif_engine, meditation_engine):
+                        if key.startswith(("ambients:", "ambient-instruments:")):
+                            checkpoint.capture(key, bag, paths)
                 if tone_plan is not None:
                     checkpoint.data['bags'][tone_key] = tone_plan.state
                 try:
@@ -11695,16 +11758,22 @@ class MainWindow(QMainWindow):
             bool(self.loaded_settings.get("preserve_export_shuffle_bags", False))
         )
         self.preserve_shuffle_bags_checkbox.setToolTip(
-            "Continue the last preserved export's vocal, instrument and ambient bags. "
+            "Continue the last preserved export's vocal, instrument, ambient and tone bags. "
             "New and re-rated files are reconciled automatically. Saves only after success. "
             "When unchecked, starts fresh and leaves the saved bags untouched."
         )
         self.preserve_shuffle_bags_checkbox.toggled.connect(self._schedule_settings_save)
         export_layout.addWidget(self.preserve_shuffle_bags_checkbox)
 
-        self.export_cooldown_checkbox = QCheckBox("Gradually settle into brown noise only")
+        self.export_cooldown_checkbox = QCheckBox("Gradually fade vocals, instruments and ambients")
         self.export_cooldown_checkbox.setChecked(bool(self.loaded_settings.get("export_cooldown_enabled", True)))
         export_layout.addWidget(self.export_cooldown_checkbox)
+        self.post_fade_checkbox = QCheckBox("Start binaural beats when the fade ends")
+        self.post_fade_checkbox.setChecked(bool(self.loaded_settings.get("export_post_fade_tones", False)))
+        self.post_fade_checkbox.setToolTip(
+            "Non-guided exports only. Use long meditation tones, rests, transition mantras "
+            "and ambient settings through the end. No spoken introduction or vocal ceremonies.")
+        export_layout.addWidget(self.post_fade_checkbox)
         self.export_cooldown_start_slider = QSlider(Qt.Orientation.Horizontal)
         self.export_cooldown_fade_slider = QSlider(Qt.Orientation.Horizontal)
         self.export_cooldown_start_label = QLabel()
@@ -11729,6 +11798,8 @@ class MainWindow(QMainWindow):
         self.export_cooldown_summary.setWordWrap(True)
         export_layout.addWidget(self.export_cooldown_summary)
         self.export_cooldown_checkbox.toggled.connect(self._on_export_cooldown_changed)
+        self.post_fade_checkbox.toggled.connect(self._on_export_cooldown_changed)
+        self.guided_panel.enabled.toggled.connect(self._on_export_cooldown_changed)
         self._on_export_cooldown_changed()
 
 
@@ -13245,6 +13316,7 @@ class MainWindow(QMainWindow):
             ),
             "preserve_export_shuffle_bags": self.preserve_shuffle_bags_checkbox.isChecked(),
             "export_cooldown_enabled": self.export_cooldown_checkbox.isChecked(),
+            "export_post_fade_tones": self.post_fade_checkbox.isChecked(),
             "export_cooldown_start_minutes": self.export_cooldown_start_slider.value(),
             "export_cooldown_fade_minutes": self.export_cooldown_fade_slider.value(),
             "export_duration_minutes": (
@@ -13276,19 +13348,33 @@ class MainWindow(QMainWindow):
         enabled = self.export_cooldown_checkbox.isChecked()
         self.export_cooldown_start_label.setText(self._format_duration(start))
         self.export_cooldown_fade_label.setText(self._format_duration(duration))
-        self.export_cooldown_start_slider.setEnabled(enabled)
-        self.export_cooldown_fade_slider.setEnabled(enabled)
-        self.export_cooldown_summary.setText(
-            f"Brown noise only after {self._format_duration(start + duration)}. "
-            "Vocals, instruments and ambients fade together; cooldown selections remain available for future exports."
-            if enabled else "Cooldown off: normal performances throughout the export.")
+        guided = self.guided_panel.enabled.isChecked()
+        editable = not guided and self.export_worker is None
+        self.export_cooldown_checkbox.setEnabled(editable)
+        self.export_cooldown_start_slider.setEnabled(enabled and editable)
+        self.export_cooldown_fade_slider.setEnabled(enabled and editable)
+        self.post_fade_checkbox.setEnabled(enabled and editable)
+        remaining = self.export_duration_slider.value() - start - duration
+        if guided:
+            summary = "Guided mode follows the selected scenario. Export fade and handoff are bypassed."
+        elif not enabled:
+            summary = "Fade off: normal performances throughout the export."
+        elif self.post_fade_checkbox.isChecked():
+            summary = (f"Binaural passages from {self._format_duration(start+duration)} through the end "
+                       f"({self._format_duration(remaining)} including rests). No spoken introduction."
+                       if remaining >= 5 else
+                       "Binaural beats need at least 5 minutes after the fade. Shorten the fade or start it earlier.")
+        else:
+            summary = (f"Brown noise only after {self._format_duration(start+duration)}."
+                       if remaining>0 else "The fade will not finish before the export ends.")
+        self.export_cooldown_summary.setText(summary)
         self._schedule_settings_save()
 
     def _on_export_duration_changed(self, minutes: int) -> None:
         self.export_duration_label.setText(
             self._format_duration(minutes)
         )
-        self._schedule_settings_save()
+        self._on_export_cooldown_changed()
 
     def _start_export(self) -> None:
         if self.export_worker is not None:
@@ -13314,6 +13400,13 @@ class MainWindow(QMainWindow):
 
         try:
             guided_config = self.guided_panel.export_config()
+            post_fade = None
+            if (guided_config is None and self.export_cooldown_checkbox.isChecked()
+                    and self.post_fade_checkbox.isChecked()):
+                if (self.export_duration_slider.value()-self.export_cooldown_start_slider.value()
+                        -self.export_cooldown_fade_slider.value() < 5):
+                    raise ValueError("Leave at least five minutes after the fade for binaural beats.")
+                post_fade = post_fade_config(self.guided_panel)
         except Exception as exc:
             QMessageBox.warning(self, "Guided sequence", str(exc))
             return
@@ -13344,6 +13437,7 @@ class MainWindow(QMainWindow):
             duration_minutes=self.export_duration_slider.value(),
             preserve_shuffle_bags=self.preserve_shuffle_bags_checkbox.isChecked(),
             guided_config=guided_config,
+            post_fade=post_fade,
             cooldown_enabled=self.export_cooldown_checkbox.isChecked(),
             cooldown_start_minutes=self.export_cooldown_start_slider.value(),
             cooldown_fade_minutes=self.export_cooldown_fade_slider.value(),
@@ -13382,6 +13476,7 @@ class MainWindow(QMainWindow):
 
         self.export_button.setEnabled(False)
         self.export_cooldown_checkbox.setEnabled(False)
+        self.post_fade_checkbox.setEnabled(False)
         self.export_cooldown_start_slider.setEnabled(False)
         self.export_cooldown_fade_slider.setEnabled(False)
         self.preserve_shuffle_bags_checkbox.setEnabled(False)

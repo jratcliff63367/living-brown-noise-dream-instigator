@@ -28,6 +28,11 @@ LIVE = {'low_carrier_boost_db','level_db','brown_floor_db','motion_depth','prese
 BOOLS = ('transition_mantra','include_intro','allow_ambients','allow_vocals','use_instruments_as_ambients')
 
 def validate(e):
+    # Accept saved experimental documents without resetting unrelated settings.
+    e = dict(e)
+    for retired in ("crossover_amount", "crossover_speed", "crossover_dwell",
+                    "crossover_boost_db", "noise_pulse"):
+        e.pop(retired, None)
     if set(e)-set(DEFAULTS): raise ValueError('Unknown long meditation fields: '+str(set(e)-set(DEFAULTS)))
     e={**DEFAULTS,**e}
     for k,(lo,hi) in RANGES.items():
