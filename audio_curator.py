@@ -782,7 +782,7 @@ def run_gui(project_root=None):
 
             options = QHBoxLayout()
             self.auto_next = QCheckBox("Play next after rating")
-            self.auto_next.setToolTip("Advance through the current filtered list after a rating or stash.")
+            self.auto_next.setToolTip("The next visible track is selected automatically. Check to play it too.")
             options.addWidget(self.auto_next)
             options.addStretch(1)
             options.addWidget(QLabel("Output"))
@@ -1415,11 +1415,13 @@ def run_gui(project_root=None):
             self.tree.setFocus()
 
         def next_after(self, key):
-            visible = self.visible_keys()
-            if key in visible:
-                index = visible.index(key) + 1
-                if index < len(visible):
-                    return visible[index]
+            # Capture the track below before a rating moves the current row.
+            # Unlike visible_keys(), itemBelow skips collapsed branches.
+            item = self.items.get(key)
+            while item is not None:
+                item = self.tree.itemBelow(item)
+                if item is not None and item.data(0, ROLE):
+                    return item.data(0, ROLE)
             return None
 
         def rate(self, state):
@@ -1445,8 +1447,8 @@ def run_gui(project_root=None):
             item.setToolTip(1, LABELS[state])
             self.tree.sortItems(0, Qt.SortOrder.AscendingOrder)
             self.update_counts()
-            filtered_out = self.state_filter.currentData() not in ("active", "all", state)
-            self.apply_filters(preferred=next_key if (self.auto_next.isChecked() or filtered_out) and next_key else key)
+            advance = old != state or was_marked or self.auto_next.isChecked()
+            self.apply_filters(preferred=next_key if advance and next_key else key)
             self.show_selected()
             self.statusBar().showMessage(f"Saved {saved_rating} · {PurePosixPath(key).name}")
             if self.auto_next.isChecked() and next_key:
@@ -1472,7 +1474,7 @@ def run_gui(project_root=None):
                 QMessageBox.warning(self, "Flag was not saved", str(exc))
                 return
             self.undo_stack.append(("mark", key, previous))
-            self.rebuild_tree(next_key if marked and self.auto_next.isChecked() else key)
+            self.rebuild_tree(next_key or key)
             self.show_selected()
             self.statusBar().showMessage(
                 f"{'Marked for stash — file has not moved' if marked else 'Stash mark removed'} · {PurePosixPath(key).name}")
@@ -1582,7 +1584,7 @@ def run_gui(project_root=None):
                 "Left/Right = Skip 10 seconds (in the tree)\n"
                 "Ctrl+Up/Down = Previous/Next   Ctrl+F = Search   F5 = Refresh\n\n"
                 "Click or drag the timeline to seek. Tracks stop at the end so you can rate them. "
-                "'Play next after rating' enables a faster review workflow.\n\n"
+                "Changing a rating or stash mark selects the next visible track. 'Play next after rating' also starts playback after rating or marking.\n\n"
                 "Tracks sort within each folder: Unreviewed, High, Medium, Low, Marked, Stash; then filename. "
                 "Duration totals follow current filters and include collapsed folders. Unknown durations are flagged. "
                 "Click a colored count to filter. Reference folders are excluded. "
